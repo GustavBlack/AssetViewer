@@ -1,0 +1,152 @@
+/* ==========================================================================
+   AssetViewer design tokens.
+
+   The colors, type, shape and motion tokens below are Tech Moca's, copied
+   under their own --tm-* names with their values unchanged (dark theme).
+   Tech Moca is the source of truth: change a value there first, then here.
+   style.md records how AssetViewer applies them.
+
+   --space-* and --z-* are AssetViewer's own layout tokens.
+   ========================================================================== */
+:root {
+  color-scheme: dark;
+
+  /* ---- Surfaces: one neutral charcoal; panels lift by a single shade ---- */
+  --tm-bg: #141414;            /* window floor, title bar, status bar */
+  --tm-bg-alt: #171717;        /* alternate rows */
+  --tm-bg-raised: #1b1b1b;     /* sidebar, inputs, modals, viewport widgets */
+  --tm-bg-sunken: #101010;     /* viewport, slider and toggle tracks, wells */
+  --tm-bg-hover: #232323;      /* hover fills */
+  --tm-accent-wash: #262626;   /* selected row */
+
+  /* ---- Lines: hairlines only ---- */
+  --tm-line: #2c2c2c;          /* input and button borders, outlines */
+  --tm-line-soft: #222222;     /* panel dividers, bar edges */
+  --tm-line-hover: #5f5c57;    /* border on hover */
+
+  /* ---- Text: off-white, calm grey, quiet tone ---- */
+  --tm-text: #e6e3de;          /* body, titles, values             14.4:1 */
+  --tm-text-dim: #9b978f;      /* secondary, labels                 6.3:1 */
+  --tm-text-faint: #6f6b64;    /* ticks, chevrons, idle icons       3.5:1 */
+  --tm-text-disabled: #4a4741; /* disabled only, never information        */
+
+  /* ---- Accent: light and neutral, never a hue ---- */
+  --tm-accent: #e6e3de;        /* primary fill, active underline, selected segment */
+  --tm-accent-strong: #ffffff; /* primary hover */
+  --tm-accent-ink: #141414;    /* text on accent and on any status fill */
+
+  /* ---- Focus: a quiet sand, the only trace of warmth ---- */
+  --tm-focus: #b5a68c;         /* focus rings, in-progress, toggled-on buttons */
+  --tm-selection: rgba(181, 166, 140, 0.28);
+
+  /* ---- Status: desaturated, each with a tinted well ---- */
+  --tm-ok: #8db592;    --tm-ok-bg: #171e18;    --tm-ok-line: #2e4232;
+  --tm-warn: #c9b07e;  --tm-warn-bg: #1f1c15;  --tm-warn-line: #463d2a;
+  --tm-error: #c9827a; --tm-error-bg: #211716; --tm-error-line: #482c29;
+
+  /* ---- Depth: only things that float cast a shadow ---- */
+  --tm-shadow-float: 0 12px 32px rgba(0, 0, 0, 0.50);
+  --tm-shadow-modal: 0 18px 48px rgba(0, 0, 0, 0.50);
+  --tm-backdrop: rgba(0, 0, 0, 0.60);
+
+  /* ---- Type ---- */
+  --tm-font-display: "Saira Condensed", "Bahnschrift SemiCondensed", "Arial Narrow", "Segoe UI", sans-serif;
+  --tm-font-body: "Inter", "Inter Variable", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --tm-font-mono: "JetBrains Mono", "JetBrains Mono Variable", "Cascadia Mono", Consolas, ui-monospace, monospace;
+
+  /* Interface sizes. Nothing below 10px. */
+  --tm-fs-micro: 10px;     /* badges, tiny meta                     */
+  --tm-fs-label: 10.5px;   /* field labels, panel headers, status   */
+  --tm-fs-meta: 11px;      /* mono meta, values                     */
+  --tm-fs-small: 12px;     /* dense rows, hints, small buttons      */
+  --tm-fs-body: 13px;      /* body                                  */
+  /* Display (Saira Condensed) */
+  --tm-fs-tab: 14px;       /* tabs, brand (500, caps)               */
+  --tm-fs-d5: 17px;        /* notice titles (500)                   */
+  --tm-fs-d4: 21px;        /* modal titles (300 / 500)              */
+
+  --tm-lh-tight: 1.15;
+  --tm-lh-ui: 1.45;
+
+  --tm-track-caps: 0.06em;    /* uppercase display: tabs, brand */
+  --tm-track-label: 0.08em;   /* mono labels                    */
+  --tm-track-eyebrow: 0.12em; /* mono eyebrows                  */
+
+  /* ---- Shape ---- */
+  --tm-r-xs: 4px;      /* kbd */
+  --tm-r-sm: 6px;      /* rows, menu items */
+  --tm-r: 8px;         /* inputs, grid buttons */
+  --tm-r-card: 10px;   /* modals, popups, bars */
+  --tm-r-pill: 999px;  /* buttons, badges, segments, toggles */
+
+  /* ---- Motion ---- */
+  --tm-t-fast: 120ms;   /* hover, colour, chevrons */
+  --tm-t-switch: 140ms; /* switch knobs            */
+  --tm-t-fade: 160ms;   /* toasts, overlays        */
+  --tm-ease: ease;
+
+  /* ---- AssetViewer layout ---- */
+  --space-xs: 4px;
+  --space-sm: 8px;
+  --space-md: 12px;
+  --space-lg: 16px;
+  --space-xl: 24px;
+
+  --z-titlebar: 100;
+  --z-viewport-toolbar: 50;
+  --z-viewport-info: 40;
+  --z-viewport-controls: 45;
+  --z-sidebar: 60;
+  --z-statusbar: 90;
+  --z-drag-overlay: 200;
+  --z-modal: 300;
+}
+
+/* Reset */
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html, body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  font: 400 var(--tm-fs-body)/var(--tm-lh-ui) var(--tm-font-body);
+  color: var(--tm-text);
+  background: var(--tm-bg);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+::selection {
+  background: var(--tm-selection);
+  color: inherit;
+}
+
+/* Keyboard focus: one quiet sand ring everywhere. */
+:focus-visible {
+  outline: 2px solid var(--tm-focus);
+  outline-offset: 2px;
+}
+
+button:focus-visible {
+  outline-width: 1px;
+}
+
+/* Scrollbar styling */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--tm-line);
+  border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--tm-line-hover);
+}

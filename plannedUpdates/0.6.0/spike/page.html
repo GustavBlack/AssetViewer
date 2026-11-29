@@ -1,0 +1,71 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>AssetViewer 0.6.0 HID spike</title>
+<style>
+  body { background: #141414; color: #e6e3de; font: 14px/1.5 system-ui, sans-serif; padding: 24px; }
+  pre { color: #b5a68c; white-space: pre-wrap; }
+</style>
+<h3>SpaceMouse capture — click this window once, then:</h3>
+<ol>
+  <li>Push / pull / slide the cap along each axis, one at a time (right, toward you, down).</li>
+  <li>Tilt forward, tilt right, twist clockwise, one at a time.</li>
+  <li>Hold a steady deflection for ~3 seconds, then let go.</li>
+  <li>Press each button once (FIT first).</li>
+</ol>
+<pre id="live"></pre>
+<script>
+const hex = (dv) => Array.from(new Uint8Array(dv.buffer, dv.byteOffset, dv.byteLength)).map((b) => b.toString(16).padStart(2, '0')).join(' ')
+const live = document.getElementById('live')
+const counts = { hid: {}, wheel: 0, keydown: 0, mousemove: 0 }
+const t0 = performance.now()
+const stamp = () => ((performance.now() - t0) / 1000).toFixed(3)
+
+// What an app with no 3Dconnexion integration receives from the driver.
+addEventListener('wheel', (e) => { if (++counts.wheel <= 12) console.log(`[page] ${stamp()} WHEEL dx=${e.deltaX} dy=${e.deltaY} ctrl=${e.ctrlKey}`) })
+addEventListener('keydown', (e) => { if (++counts.keydown <= 20) console.log(`[page] ${stamp()} KEYDOWN ${e.code}`) })
+addEventListener('mousemove', () => { counts.mousemove++ })
+
+;(async () => {
+  console.log(`[page] origin=${location.origin} secure=${isSecureContext} hid=${'hid' in navigator}`)
+  if (!('hid' in navigator)) return
+  const devs = await navigator.hid.getDevices()
+  console.log(`[page] getDevices -> ${devs.length} (no requestDevice, no gesture)`)
+  navigator.hid.addEventListener('connect', (e) => console.log(`[page] ${stamp()} connect ${e.device.productName}`))
+  navigator.hid.addEventListener('disconnect', (e) => console.log(`[page] ${stamp()} disconnect ${e.device.productName}`))
+  for (const d of devs) {
+    console.log('[page] device ' + JSON.stringify({ name: d.productName, vid: d.vendorId.toString(16), pid: d.productId.toString(16) }))
+    for (const c of d.collections) {
+      console.log(`[page]  collection usagePage=0x${c.usagePage.toString(16)} usage=0x${c.usage.toString(16)} in=${c.inputReports.length} out=${c.outputReports.length} feat=${c.featureReports.length}`)
+      for (const r of c.inputReports) {
+        const items = r.items.map((i) => ({
+          usages: i.isRange ? `0x${(i.usageMinimum ?? 0).toString(16)}..0x${(i.usageMaximum ?? 0).toString(16)}` : (i.usages || []).map((u) => '0x' + u.toString(16)).join(','),
+          size: i.reportSize, count: i.reportCount, lmin: i.logicalMinimum, lmax: i.logicalMaximum, konst: i.isConstant,
+        }))
+        console.log(`[page]   input id=${r.reportId} ` + JSON.stringify(items))
+      }
+    }
+    try {
+      await d.open()
+      console.log('[page]  open OK (shared with the 3DxWare driver if it is running)')
+      let last = ''
+      d.addEventListener('inputreport', (e) => {
+        const n = (counts.hid[e.reportId] = (counts.hid[e.reportId] || 0) + 1)
+        const bytes = hex(e.data)
+        // Log the first reports of each id, then only changes at a low rate.
+        if (n <= 40 || (n % 25 === 0 && bytes !== last)) console.log(`[page] ${stamp()} report id=${e.reportId} len=${e.data.byteLength} ${bytes}`)
+        last = bytes
+        if (e.reportId === 1 && e.data.byteLength >= 12) {
+          const a = [0, 2, 4, 6, 8, 10].map((o) => e.data.getInt16(o, true))
+          live.textContent = `x ${a[0]}  y ${a[1]}  z ${a[2]}\nrx ${a[3]}  ry ${a[4]}  rz ${a[5]}`
+        }
+      })
+    } catch (e) {
+      console.log('[page]  open FAILED ' + e)
+    }
+  }
+  setInterval(() => {
+    const pads = Array.from(navigator.getGamepads()).filter(Boolean).map((p) => `${p.id} | mapping="${p.mapping}" axes=${p.axes.length} buttons=${p.buttons.length}`)
+    console.log(`[page] ${stamp()} summary hid=${JSON.stringify(counts.hid)} wheel=${counts.wheel} keydown=${counts.keydown} gamepads=${JSON.stringify(pads)} focus=${document.hasFocus()}`)
+  }, 3000)
+})()
+</script>

@@ -1,0 +1,41 @@
+# Dependencies
+node_modules/
+
+# Build outputs
+dist/
+dist-electron/
+release/
+
+# Generated test output
+test-assets/out/
+
+# Logs & misc
+*.log
+builder-debug.yml
+.DS_Store
+
+# Local Python env (USD tooling)
+.venv-usd/
+
+# ONI project memory (internal notes, not project source)
+.oni/
+
+# AI coding-agent state and scratch files. AGENTS.md is project documentation
+# and stays tracked; these are local, machine-specific and never published.
+.claude/
+CLAUDE.md
+.cursor/
+.codex/
+.aider*
+.continue/
+.windsurf/
+.specstory/
+
+# Large media kit videos — publish as release assets, not in the repository
+media-kit/
+*.mp4
+
+# OS / editor
+Thumbs.db
+.idea/
+.vscode/

@@ -1,0 +1,689 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; img-src 'self' data: blob: model:; connect-src 'self' blob: model:;">
+  <title>AssetViewer</title>
+  <link rel="stylesheet" href="./styles/fonts.css" />
+  <link rel="stylesheet" href="./styles/tokens.css" />
+  <link rel="stylesheet" href="./styles/app.css" />
+</head>
+<body>
+  <!-- Custom Title Bar -->
+  <div class="titlebar" id="titlebar">
+    <div class="titlebar-drag-region" id="titlebar-drag">
+      <!-- 0.6.0: the app mark, generated with the exe icon from the raw art
+           (scripts/render-icons.ts). One file per Windows display scale, so it
+           is always drawn pixel for pixel. -->
+      <div class="titlebar-icon">
+        <img
+          src="./assets/app-icon-16.png"
+          srcset="./assets/app-icon-16.png 1x, ./assets/app-icon-20.png 1.25x, ./assets/app-icon-24.png 1.5x, ./assets/app-icon-32.png 2x"
+          width="16" height="16" alt="" draggable="false" />
+      </div>
+      <span class="titlebar-title" id="titlebar-title">AssetViewer</span>
+      <span class="titlebar-filename" id="titlebar-filename"></span>
+    </div>
+    <div class="titlebar-controls">
+      <button class="titlebar-btn" id="btn-minimize" aria-label="Minimize">
+        <svg width="12" height="12" viewBox="0 0 12 12"><line x1="1" y1="6" x2="11" y2="6" stroke="currentColor" stroke-width="1.2"/></svg>
+      </button>
+      <button class="titlebar-btn" id="btn-maximize" aria-label="Maximize">
+        <svg width="12" height="12" viewBox="0 0 12 12"><rect x="2" y="2" width="8" height="8" fill="none" stroke="currentColor" stroke-width="1.2"/></svg>
+      </button>
+      <button class="titlebar-btn titlebar-close" id="btn-close" aria-label="Close">
+        <svg width="12" height="12" viewBox="0 0 12 12"><line x1="2" y1="2" x2="10" y2="10" stroke="currentColor" stroke-width="1.2"/><line x1="10" y1="2" x2="2" y2="10" stroke="currentColor" stroke-width="1.2"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- Main Layout -->
+  <div class="app-layout">
+    <!-- 3D Viewport -->
+    <div class="viewport" id="viewport">
+      <canvas id="canvas"></canvas>
+
+      <!-- Empty state prompt -->
+      <div class="empty-state" id="empty-state">
+        <div class="empty-state-content">
+          <svg width="48" height="48" viewBox="0 0 48 48" fill="none">
+            <rect x="8" y="8" width="32" height="32" rx="4" stroke="currentColor" stroke-width="1.5" stroke-dasharray="4 4"/>
+            <path d="M18 28l4-8 4 8-4 0Z" fill="currentColor"/>
+            <circle cx="30" cy="20" r="3" fill="currentColor"/>
+          </svg>
+          <p class="empty-state-title">Open a 3D Model</p>
+          <p class="empty-state-subtitle">Drag &amp; drop a file here, or use File &gt; Open</p>
+          <div class="empty-state-formats">
+            <span class="format-badge">GLB</span>
+            <span class="format-badge">glTF</span>
+            <span class="format-badge">FBX</span>
+            <span class="format-badge">OBJ</span>
+            <span class="format-badge">USD</span>
+            <span class="format-badge">USDC</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Top-left viewport toolbar. 0.5.0: tool-mode switcher
+           (Select / Move / Rotate / Scale act on the object's container)
+           plus the Frame action. -->
+      <div class="viewport-toolbar" id="viewport-toolbar">
+        <button class="tool-btn active" data-tool="select" title="Select (1)" aria-label="Select tool">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M3 2l5 12 2-5 5-2-12-5z" fill="currentColor"/></svg>
+        </button>
+        <button class="tool-btn" data-tool="translate" title="Move (2)" aria-label="Move tool">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M8 2v12M2 8h12M6 4l2-2 2 2M6 12l2 2 2-2M4 6L2 8l2 2M12 6l2 2-2 2" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <button class="tool-btn" data-tool="rotate" title="Rotate (3)" aria-label="Rotate tool">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M13 8a5 5 0 1 1-1.6-3.7" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/><path d="M11.8 1.8v2.8H9" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <button class="tool-btn" data-tool="scale" title="Scale (4)" aria-label="Scale tool">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><rect x="2.5" y="8.5" width="5" height="5" stroke="currentColor" stroke-width="1.2"/><path d="M9 7l4.5-4.5M10 2.5h3.5V6" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <button class="tool-btn tool-action" id="tool-reset-transform" title="Reset this object's transform" aria-label="Reset transform" hidden>
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M3.5 8a4.5 4.5 0 1 0 1.4-3.3" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/><path d="M4.2 2.2v2.8H7" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="8" cy="8" r="1.2" fill="currentColor"/></svg>
+        </button>
+        <span class="tool-sep" aria-hidden="true"></span>
+        <button class="tool-btn tool-action" data-action="frame" title="Frame / Fit (F)" aria-label="Frame scene">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M3 5V3h2M11 3h2v2M13 11v2h-2M5 13H3v-2" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+
+
+      <div class="viewport-info" id="viewport-info">
+        <span id="polycount-label">Polycount: —</span>
+        <span class="speed-hint" id="traverse-speed-hint"></span>
+      </div>
+
+      <!-- Bottom-right viewport controls -->
+      <div class="viewport-controls" id="viewport-controls">
+        <button class="ctrl-btn" id="ctrl-grid" title="Toggle Grid">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+            <line x1="0" y1="4" x2="16" y2="4" stroke="currentColor" stroke-width="0.8" opacity="0.5"/>
+            <line x1="0" y1="8" x2="16" y2="8" stroke="currentColor" stroke-width="0.8" opacity="0.5"/>
+            <line x1="0" y1="12" x2="16" y2="12" stroke="currentColor" stroke-width="0.8" opacity="0.5"/>
+            <line x1="4" y1="0" x2="4" y2="16" stroke="currentColor" stroke-width="0.8" opacity="0.5"/>
+            <line x1="8" y1="0" x2="8" y2="16" stroke="currentColor" stroke-width="0.8" opacity="0.5"/>
+            <line x1="12" y1="0" x2="12" y2="16" stroke="currentColor" stroke-width="0.8" opacity="0.5"/>
+          </svg>
+        </button>
+        <button class="ctrl-btn" id="ctrl-rotate" title="Auto Rotate">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+            <path d="M8 2a6 6 0 0 1 5.2 3" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>
+            <path d="M13 3v3h-3" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M8 14a6 6 0 0 1-5.2-3" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>
+            <path d="M3 13v-3h3" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
+        <button class="ctrl-btn" id="ctrl-traverse" title="Traverse (fly camera)">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+            <path d="M8 13V3" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>
+            <path d="M5 6l3-3 3 3" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M3 9l-1.5 1.5M3 9l1.5 1.5M13 9l1.5 1.5M13 9l-1.5 1.5" stroke="currentColor" stroke-width="1" stroke-linecap="round"/>
+            <path d="M4.5 12.5h7" stroke="currentColor" stroke-width="1" stroke-linecap="round"/>
+          </svg>
+        </button>
+        <button class="ctrl-btn" id="ctrl-fullscreen" title="Fullscreen">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+            <path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
+      </div>
+
+      <!-- 0.6.0: shown exactly while the SpaceMouse holds the camera.
+           data-capture mirrors that state for tests. -->
+      <div class="spacemouse-hud" id="spacemouse-hud" data-capture="false" role="status">Space Mouse</div>
+
+      <!-- NAV-3: transient gamepad status toast (auto-switch notice) -->
+      <div class="nav-toast" id="gamepad-toast" hidden></div>
+
+      <!-- 0.5.0: animation timeline — one global track, shown only while the
+           scene contains animation. Drag = scrub, Ctrl+drag the zone = slide
+           the selected object's animation, wheel = zoom at the cursor. -->
+      <div class="timeline" id="timeline" hidden>
+        <button class="timeline-btn" id="timeline-play" type="button" title="Play / Pause (Space)" aria-label="Play or pause">
+          <svg class="icon-play" width="12" height="12" viewBox="0 0 12 12"><path d="M3 1.8v8.4l7-4.2-7-4.2z" fill="currentColor"/></svg>
+          <svg class="icon-pause" width="12" height="12" viewBox="0 0 12 12"><path d="M3 2h2.2v8H3zM6.8 2H9v8H6.8z" fill="currentColor"/></svg>
+        </button>
+        <button class="timeline-btn active" id="timeline-loop" type="button" title="Loop" aria-label="Loop" aria-pressed="true">
+          <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M3 6V5a2 2 0 0 1 2-2h6M9.5 1.2L11.3 3 9.5 4.8M11 8v1a2 2 0 0 1-2 2H3M4.5 12.8L2.7 11l1.8-1.8" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <div class="timeline-readout" id="timeline-readout">
+          <span class="timeline-frame" id="timeline-frame">0</span>
+          <span class="timeline-range" id="timeline-range"></span>
+        </div>
+        <div class="timeline-track" id="timeline-track">
+          <canvas id="timeline-canvas"></canvas>
+        </div>
+      </div>
+
+      <!-- Export progress overlay -->
+      <div class="export-overlay" id="export-overlay" hidden>
+        <div class="export-popup" role="status" aria-live="polite">
+          <div class="export-spinner"></div>
+          <p class="export-title">Preparing export</p>
+          <p class="export-subtitle" id="export-status-text">Hang tight…</p>
+          <div class="export-progress">
+            <div class="export-progress-fill" id="export-progress-fill"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right Sidebar -->
+    <div class="sidebar" id="sidebar">
+      <!-- Outliner (0.5.0) — present whenever the scene holds an object (0.6.0) -->
+      <div class="panel" id="panel-outliner" hidden>
+        <div class="panel-header" data-panel="outliner">
+          <span>Outliner</span>
+          <div class="panel-header-tools">
+            <button class="outliner-add" id="outliner-add" type="button" title="Add to scene… (Ctrl+Shift+O)" aria-label="Add to scene">
+              <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M6 2.5v7M2.5 6h7" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+            </button>
+            <svg class="panel-chevron" width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M3 4.5l3 3 3-3" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </div>
+        </div>
+        <div class="panel-body">
+          <div class="outliner-list" id="outliner-list" role="listbox" aria-label="Loaded objects"></div>
+        </div>
+      </div>
+
+      <!-- Lighting Panel -->
+      <div class="panel" id="panel-lighting">
+        <div class="panel-header" data-panel="lighting">
+          <span>Lighting</span>
+          <svg class="panel-chevron" width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M3 4.5l3 3 3-3" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </div>
+        <div class="panel-body">
+          <div class="form-group">
+            <label>Environment</label>
+            <select id="light-env">
+              <option value="studio_small_06_1k">Studio Small 06</option>
+              <option value="blue_photo_studio_1k">Blue Photo Studio</option>
+              <option value="brown_photostudio_02_1k">Brown Photostudio</option>
+              <option value="ferndale_studio_01_1k">Ferndale Studio 01</option>
+              <option value="ferndale_studio_07_1k">Ferndale Studio 07</option>
+              <option value="ferndale_studio_08_1k">Ferndale Studio 08</option>
+              <option value="ferndale_studio_12_1k">Ferndale Studio 12</option>
+              <option value="monochrome_studio_02_1k">Monochrome Studio</option>
+              <option value="neon_photostudio_1k">Neon Photostudio</option>
+              <option value="none">None</option>
+            </select>
+          </div>
+          <div class="toggle-group">
+            <label class="toggle-label">
+              <input type="checkbox" id="light-env-bg" />
+              <span class="toggle-track"></span>
+              <span>Environment as background</span>
+            </label>
+            <!-- 0.6.0: offered only while the environment is the background -->
+            <label class="toggle-label" id="light-env-blur-row" hidden>
+              <input type="checkbox" id="light-env-blur" />
+              <span class="toggle-track"></span>
+              <span>Blur background</span>
+            </label>
+          </div>
+          <div class="form-group">
+            <label>Exposure</label>
+            <input type="range" id="light-exposure" min="0" max="3" step="0.05" value="1.00" />
+            <span class="slider-value" id="light-exposure-val">1.00</span>
+          </div>
+          <div class="form-group">
+            <label>Intensity</label>
+            <input type="range" id="light-intensity" min="0" max="3" step="0.05" value="1.20" />
+            <span class="slider-value" id="light-intensity-val">1.20</span>
+          </div>
+          <div class="form-group">
+            <label>Rotation</label>
+            <input type="range" id="light-rotation" min="0" max="360" step="1" value="45" />
+            <span class="slider-value" id="light-rotation-val">45°</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Visualization Panel -->
+      <div class="panel" id="panel-visualization">
+        <div class="panel-header" data-panel="visualization">
+          <span>Visualization</span>
+          <svg class="panel-chevron" width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M3 4.5l3 3 3-3" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </div>
+        <div class="panel-body">
+          <div class="toggle-group">
+            <label class="toggle-label">
+              <input type="checkbox" id="vis-shaded" />
+              <span class="toggle-track"></span>
+              <span>Shaded</span>
+            </label>
+            <label class="toggle-label">
+              <input type="checkbox" id="vis-grid" />
+              <span class="toggle-track"></span>
+              <span>Grid</span>
+            </label>
+            <label class="toggle-label">
+              <input type="checkbox" id="vis-axes" />
+              <span class="toggle-track"></span>
+              <span>Axes</span>
+            </label>
+            <label class="toggle-label">
+              <input type="checkbox" id="vis-wireframe" />
+              <span class="toggle-track"></span>
+              <span>Wireframe</span>
+            </label>
+            <label class="toggle-label">
+              <input type="checkbox" id="vis-normals" />
+              <span class="toggle-track"></span>
+              <span>Normals</span>
+            </label>
+            <label class="toggle-label">
+              <input type="checkbox" id="vis-autorotate" />
+              <span class="toggle-track"></span>
+              <span>Auto Rotate</span>
+            </label>
+          </div>
+          <!-- 0.6.0: grid extent. Click a field to type, drag it to scrub
+               (Alt = fine, Shift = coarse). -->
+          <div class="form-group">
+            <label id="vis-grid-label">Grid</label>
+            <div class="field-row" role="group" aria-labelledby="vis-grid-label">
+              <div class="scrub" title="Cells per side. Click to type, drag to change. Alt: fine, Shift: coarse.">
+                <span class="scrub-label" id="vis-grid-cells-label">Cells</span>
+                <input class="scrub-field" id="vis-grid-cells" type="text" inputmode="numeric" spellcheck="false" autocomplete="off" aria-labelledby="vis-grid-cells-label" />
+              </div>
+              <div class="scrub" title="Cell size multiplier. 1 is a 0.5-unit cell at the scene's scale. Click to type, drag to change. Alt: fine, Shift: coarse.">
+                <span class="scrub-label" id="vis-grid-scale-label">Scale</span>
+                <input class="scrub-field" id="vis-grid-scale" type="text" inputmode="decimal" spellcheck="false" autocomplete="off" aria-labelledby="vis-grid-scale-label" />
+              </div>
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Background</label>
+            <select id="vis-background">
+              <option value="dark">Dark</option>
+              <option value="stone">Stone</option>
+              <option value="greige">Greige</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Point Size</label>
+            <input type="range" id="vis-point-size" min="0.5" max="20" step="0.5" value="2" />
+            <span class="slider-value" id="vis-point-size-val">2.0</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Rendering Panel -->
+      <div class="panel" id="panel-rendering">
+        <div class="panel-header" data-panel="rendering">
+          <span>Rendering</span>
+          <svg class="panel-chevron" width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M3 4.5l3 3 3-3" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </div>
+        <div class="panel-body">
+          <div class="form-group">
+            <label>Tone Mapping</label>
+            <select id="render-tone">
+              <option value="none">None</option>
+              <option value="linear">Linear</option>
+              <option value="cineon">Cineon</option>
+              <option value="aces">ACES</option>
+              <option value="pbr-neutral">PBR Neutral</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Shadows</label>
+            <select id="render-shadows">
+              <option value="soft">Soft</option>
+              <option value="hard">Hard</option>
+              <option value="none">None</option>
+            </select>
+          </div>
+          <!-- 0.6.0: each effect has its strength directly under its switch -->
+          <div class="toggle-group toggle-group-tight">
+            <label class="toggle-label">
+              <input type="checkbox" id="render-ao" />
+              <span class="toggle-track"></span>
+              <span>Ambient occlusion</span>
+            </label>
+          </div>
+          <div class="form-group form-group-sub">
+            <label for="render-ao-intensity">Intensity</label>
+            <input type="range" id="render-ao-intensity" min="0" max="1" step="0.01" value="0.85" />
+            <span class="slider-value" id="render-ao-intensity-val">0.85</span>
+          </div>
+          <div class="toggle-group toggle-group-tight">
+            <label class="toggle-label">
+              <input type="checkbox" id="render-bloom" />
+              <span class="toggle-track"></span>
+              <span>Bloom</span>
+            </label>
+          </div>
+          <div class="form-group form-group-sub">
+            <label for="render-bloom-intensity">Intensity</label>
+            <input type="range" id="render-bloom-intensity" min="0" max="1" step="0.01" value="0.15" />
+            <span class="slider-value" id="render-bloom-intensity-val">0.15</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Orientation Panel (0.3.2) -->
+      <div class="panel" id="panel-orientation">
+        <div class="panel-header" data-panel="orientation">
+          <span>Orientation</span>
+          <svg class="panel-chevron" width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M3 4.5l3 3 3-3" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </div>
+        <div class="panel-body">
+          <label class="panel-label" for="orient-preset">Up axis</label>
+          <select id="orient-preset" class="panel-select" disabled>
+            <option value="y-up">Y-up (as loaded)</option>
+            <option value="z-up">Z-up → Y-up (−90° X)</option>
+            <option value="z-down">Z-down → Y-up (+90° X)</option>
+            <option value="x-up">X-up → Y-up (−90° Z)</option>
+          </select>
+          <div class="orient-grid">
+            <button type="button" id="orient-x-minus" class="orient-btn" title="Rotate −90° about X" disabled>X−</button>
+            <button type="button" id="orient-x-plus" class="orient-btn" title="Rotate +90° about X" disabled>X+</button>
+            <button type="button" id="orient-y-minus" class="orient-btn" title="Rotate −90° about Y" disabled>Y−</button>
+            <button type="button" id="orient-y-plus" class="orient-btn" title="Rotate +90° about Y" disabled>Y+</button>
+            <button type="button" id="orient-z-minus" class="orient-btn" title="Rotate −90° about Z" disabled>Z−</button>
+            <button type="button" id="orient-z-plus" class="orient-btn" title="Rotate +90° about Z" disabled>Z+</button>
+          </div>
+          <button type="button" id="orient-reset" class="orient-btn orient-reset" disabled>Reset</button>
+          <p class="export-hint" id="orient-status">No asset loaded.</p>
+        </div>
+      </div>
+
+      <!-- Export Panel -->
+      <div class="panel" id="panel-export">
+        <div class="panel-header" data-panel="export">
+          <span>Export</span>
+          <svg class="panel-chevron" width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M3 4.5l3 3 3-3" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </div>
+        <div class="panel-body">
+          <div class="export-actions" id="export-actions">
+            <!-- Export buttons are rendered from the exporter registry (main.ts) -->
+          </div>
+          <p class="export-hint" id="export-hint">Load a model to enable export.</p>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Bottom Status Bar -->
+  <div class="statusbar" id="statusbar">
+    <div class="statusbar-left">
+      <span class="status-dot" id="status-dot"></span>
+      <span class="status-text" id="status-text">Ready</span>
+    </div>
+    <div class="statusbar-center" id="statusbar-center">
+      <span id="status-model-info">GLB 2.0 | Vertices: — | Triangles: —</span>
+      <span id="nav-mode-status">Orbit</span>
+    </div>
+    <div class="statusbar-right">
+      <button class="statusbar-btn" id="status-info" title="Info">
+        <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><circle cx="7" cy="7" r="5.5" stroke="currentColor" stroke-width="1.2"/><path d="M7 6v4M7 5V4.5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+      </button>
+      <button class="statusbar-btn" id="status-settings" title="Settings">
+        <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+          <path d="M7 2v2M7 10v2M2 7H4M10 7h2M3.5 3.5l1.4 1.4M9.1 9.1l1.4 1.4M10.5 3.5l-1.4 1.4M4.9 9.1l-1.4 1.4" stroke="currentColor" stroke-width="1" stroke-linecap="round"/>
+          <circle cx="7" cy="7" r="2" stroke="currentColor" stroke-width="1.2"/>
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- Drag overlay -->
+  <div class="drag-overlay" id="drag-overlay">
+    <svg width="48" height="48" viewBox="0 0 48 48" fill="none">
+      <path d="M24 8v24M16 24l8-8 8 8" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+    <p>Drop model here</p>
+    <!-- 0.5.0: second drop target, only while a scene is already open -->
+    <div class="drag-add-zone" id="drag-add-zone" hidden>
+      <svg width="14" height="14" viewBox="0 0 12 12" fill="none"><path d="M6 2.5v7M2.5 6h7" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+      <span>Drop here to add to the scene</span>
+    </div>
+  </div>
+
+  <!-- Help modal -->
+  <div class="modal-overlay" id="help-modal" style="display:none">
+    <div class="modal">
+      <h3>Keyboard Shortcuts</h3>
+      <div class="shortcut-list">
+        <div class="shortcut-row"><kbd>Ctrl+O</kbd><span>Open file</span></div>
+        <div class="shortcut-row"><kbd>Ctrl+Shift+O</kbd><span>Add file to the scene</span></div>
+        <div class="shortcut-row"><kbd>Ctrl+W</kbd><span>Close model</span></div>
+        <div class="shortcut-row"><kbd>R</kbd><span>Reset camera</span></div>
+        <div class="shortcut-row"><kbd>1 / 2 / 3 / 4</kbd><span>Select / Move / Rotate / Scale tool</span></div>
+        <div class="shortcut-row"><kbd>Esc</kbd><span>Clear the outliner selection</span></div>
+        <div class="shortcut-row"><kbd>F</kbd><span>Frame / Fit model</span></div>
+        <div class="shortcut-row"><kbd>G</kbd><span>Toggle grid</span></div>
+        <div class="shortcut-row"><kbd>W</kbd><span>Toggle wireframe</span></div>
+        <div class="shortcut-row"><kbd>A</kbd><span>Toggle axes</span></div>
+      </div>
+      <div class="modal-section-title" style="margin-top: var(--space-lg)">Animation timeline</div>
+      <div class="shortcut-list">
+        <div class="shortcut-row"><kbd>Space</kbd><span>Play / pause</span></div>
+        <div class="shortcut-row"><span style="min-width: 150px">Drag</span><span>Scrub the whole scene</span></div>
+        <div class="shortcut-row"><span style="min-width: 150px">Ctrl + drag the zone</span><span>Slide the selected object's animation in time</span></div>
+        <div class="shortcut-row"><span style="min-width: 150px">Wheel</span><span>Zoom the time range at the cursor</span></div>
+        <div class="shortcut-row"><span style="min-width: 150px">MMB drag / double-click</span><span>Pan the time range / frame the whole animation</span></div>
+      </div>
+      <div class="modal-section-title" style="margin-top: var(--space-lg)">SpaceMouse</div>
+      <div class="shortcut-list">
+        <div class="shortcut-row"><span style="min-width: 150px">Move the cap in Orbit</span><span>Turn about a point on the model, pan, dolly</span></div>
+        <div class="shortcut-row"><span style="min-width: 150px">Move the cap in Traverse</span><span>Fly: push to move, twist and tilt to look</span></div>
+        <div class="shortcut-row"><span style="min-width: 150px">FIT button</span><span>Frame / Fit model</span></div>
+        <div class="shortcut-row"><span style="min-width: 150px">Mouse press in the view</span><span>Takes the camera back</span></div>
+      </div>
+      <div class="modal-section-title" style="margin-top: var(--space-lg)">Traverse mode (fly camera, UE-style)</div>
+      <div class="shortcut-list">
+        <div class="shortcut-row"><span style="min-width: 150px">RMB drag</span><span>Look around</span></div>
+        <div class="shortcut-row"><span style="min-width: 150px">LMB drag</span><span>Move + turn (planar)</span></div>
+        <div class="shortcut-row"><span style="min-width: 150px">MMB drag</span><span>Pan</span></div>
+        <div class="shortcut-row"><span style="min-width: 150px">LMB + RMB drag</span><span>Pan (world-vertical)</span></div>
+        <div class="shortcut-row"><kbd>W / S / A / D</kbd><span>Move — while a mouse button is held</span></div>
+        <div class="shortcut-row"><kbd>↑ / ↓ / ← / →</kbd><span>Move (same gating)</span></div>
+        <div class="shortcut-row"><kbd>E / Q</kbd><span>World up / down</span></div>
+        <div class="shortcut-row"><span style="min-width: 150px">Wheel (button held)</span><span>Fly speed ×1.1 / ×0.9</span></div>
+        <div class="shortcut-row"><span style="min-width: 150px">Wheel (no button)</span><span>Dolly along view</span></div>
+        <div class="shortcut-row"><span style="min-width: 150px">Alt + LMB / RMB / MMB</span><span>Orbit / dolly / pan about focus</span></div>
+        <div class="shortcut-row"><kbd>—</kbd><span>Movement keys only act while a mouse button is held and no Alt/Ctrl/Shift; otherwise the shortcuts above keep working</span></div>
+      </div>
+      <button class="modal-close" id="help-close">Close</button>
+    </div>
+  </div>
+
+  <!-- Lossy export confirm modal -->
+  <div class="modal-overlay" id="confirm-overlay" hidden>
+    <div class="modal">
+      <h3 id="confirm-title">Export warning</h3>
+      <p id="confirm-message" class="confirm-message"></p>
+      <div class="confirm-actions">
+        <button class="export-btn" id="confirm-cancel" type="button">Cancel</button>
+        <button class="primary-btn" id="confirm-ok" type="button">Export anyway</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings window (0.5.1; Viewer section 0.6.0): one section at a time behind a tab bar.
+       Wired in app/ui/settingsModal.ts. File associations are additive only. -->
+  <div class="modal-overlay" id="settings-overlay" hidden>
+    <div class="modal settings-modal" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+      <header class="settings-head">
+        <h3 id="settings-title">Settings</h3>
+        <div class="settings-tabs" role="tablist" aria-label="Settings sections">
+          <button class="settings-tab" id="settings-tab-nav" role="tab" type="button" aria-selected="true" aria-controls="settings-pane-nav">Navigation</button>
+          <button class="settings-tab" id="settings-tab-viewer" role="tab" type="button" aria-selected="false" aria-controls="settings-pane-viewer" tabindex="-1">Viewer</button>
+          <button class="settings-tab" id="settings-tab-assoc" role="tab" type="button" aria-selected="false" aria-controls="settings-pane-assoc" tabindex="-1">File associations</button>
+          <button class="settings-tab" id="settings-tab-about" role="tab" type="button" aria-selected="false" aria-controls="settings-pane-about" tabindex="-1">About</button>
+        </div>
+      </header>
+
+      <!-- Navigation -->
+      <div class="settings-pane" id="settings-pane-nav" role="tabpanel" aria-labelledby="settings-tab-nav">
+        <!-- 0.6.0: SpaceMouse (on by default) -->
+        <div class="modal-section-title">SpaceMouse</div>
+        <p class="settings-intro">
+          A 3Dconnexion SpaceMouse takes the camera while its cap is moved. In
+          Orbit it turns the view about a point on the model; in Traverse it
+          flies. Pressing a mouse button in the viewport takes the camera back.
+        </p>
+        <div class="settings-row">
+          <span class="settings-row-label" id="nav-spacemouse-enabled-label">SpaceMouse navigation</span>
+          <button class="switch" id="nav-spacemouse-enabled" role="switch" type="button" aria-checked="true" aria-labelledby="nav-spacemouse-enabled-label">
+            <span class="switch-track"><span class="switch-knob"></span></span>
+          </button>
+        </div>
+        <p class="note" id="nav-spacemouse-status" role="status" aria-live="polite"></p>
+        <!-- Sensitivity. The slider ranges, values and read-outs are set in
+             settingsModal.ts from the stored settings; `data-tuning` names the
+             SpaceMouseTuning field a slider edits. -->
+        <div class="tuning" id="nav-spacemouse-tuning" role="group" aria-labelledby="nav-sm-tuning-title">
+          <div class="tuning-title" id="nav-sm-tuning-title">Sensitivity</div>
+          <div class="form-group tuning-row">
+            <label for="nav-sm-speed">Speed</label>
+            <input type="range" id="nav-sm-speed" data-tuning="speed" step="0.01" />
+            <span class="slider-value" id="nav-sm-speed-val"></span>
+          </div>
+          <div class="form-group tuning-row">
+            <label for="nav-sm-curve">Curve</label>
+            <input type="range" id="nav-sm-curve" data-tuning="curve" step="0.05" />
+            <span class="slider-value" id="nav-sm-curve-val"></span>
+          </div>
+          <p class="settings-hint">
+            Speed scales every motion. Curve shapes the response: 1.0 is
+            linear, higher gives finer control near rest and the same speed at
+            a full push.
+          </p>
+          <div class="tuning-title" id="nav-sm-axes-title">Per motion</div>
+          <div class="form-group tuning-row">
+            <label for="nav-sm-right">Left / right</label>
+            <input type="range" id="nav-sm-right" data-tuning="right" step="0.01" />
+            <span class="slider-value" id="nav-sm-right-val"></span>
+          </div>
+          <div class="form-group tuning-row">
+            <label for="nav-sm-up">Up / down</label>
+            <input type="range" id="nav-sm-up" data-tuning="up" step="0.01" />
+            <span class="slider-value" id="nav-sm-up-val"></span>
+          </div>
+          <div class="form-group tuning-row">
+            <label for="nav-sm-forward">Forward / back</label>
+            <input type="range" id="nav-sm-forward" data-tuning="forward" step="0.01" />
+            <span class="slider-value" id="nav-sm-forward-val"></span>
+          </div>
+          <div class="form-group tuning-row">
+            <label for="nav-sm-turn">Twist</label>
+            <input type="range" id="nav-sm-turn" data-tuning="turn" step="0.01" />
+            <span class="slider-value" id="nav-sm-turn-val"></span>
+          </div>
+          <div class="form-group tuning-row">
+            <label for="nav-sm-tilt">Tilt</label>
+            <input type="range" id="nav-sm-tilt" data-tuning="tilt" step="0.01" />
+            <span class="slider-value" id="nav-sm-tilt-val"></span>
+          </div>
+          <p class="settings-hint">
+            Changes apply at once, so you can move the cap with this window
+            open. Double-click a slider to put it back.
+          </p>
+        </div>
+
+        <div class="modal-section-title">Gamepad</div>
+        <p class="settings-intro">
+          Some accessories (dongles, tablets, headsets) identify as gamepads, so
+          gamepad navigation is off until you turn it on. While it is on, a
+          connected pad switches the viewport to Traverse.
+        </p>
+        <div class="settings-row">
+          <span class="settings-row-label" id="nav-gamepad-enabled-label">Gamepad navigation</span>
+          <button class="switch" id="nav-gamepad-enabled" role="switch" type="button" aria-checked="false" aria-labelledby="nav-gamepad-enabled-label">
+            <span class="switch-track"><span class="switch-knob"></span></span>
+          </button>
+        </div>
+        <div class="settings-row" id="nav-invert-row">
+          <span class="settings-row-label" id="nav-gamepad-invert-y-label">Invert look Y</span>
+          <button class="switch" id="nav-gamepad-invert-y" role="switch" type="button" aria-checked="false" aria-labelledby="nav-gamepad-invert-y-label" aria-describedby="nav-invert-hint">
+            <span class="switch-track"><span class="switch-knob"></span></span>
+          </button>
+        </div>
+        <p class="settings-hint" id="nav-invert-hint">Only applies while gamepad navigation is on.</p>
+        <p class="note" id="nav-gamepad-status" role="status" aria-live="polite"></p>
+        <button class="export-btn" id="nav-reset" type="button">Reset navigation settings</button>
+      </div>
+
+      <!-- Viewer preferences (0.6.0) -->
+      <div class="settings-pane" id="settings-pane-viewer" role="tabpanel" aria-labelledby="settings-tab-viewer" hidden>
+        <p class="settings-intro">
+          Lighting, visualization, rendering, the grid, the orientation
+          correction and the sidebar's open panels are remembered between
+          sessions. Each change is saved as you make it.
+        </p>
+        <p class="note" id="prefs-status" role="status" aria-live="polite" hidden></p>
+        <button class="export-btn" id="prefs-reset" type="button">Reset viewer preferences</button>
+        <div class="settings-confirm" id="prefs-reset-confirm" hidden>
+          <p>Put every viewer preference back to its default? Navigation settings and file associations are not touched.</p>
+          <div class="confirm-actions">
+            <button class="export-btn" id="prefs-reset-cancel" type="button">Cancel</button>
+            <button class="primary-btn" id="prefs-reset-ok" type="button">Reset</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- File associations -->
+      <div class="settings-pane" id="settings-pane-assoc" role="tabpanel" aria-labelledby="settings-tab-assoc" hidden>
+        <p class="settings-intro">
+          Tick the file types you want AssetViewer to open from Explorer. Applying
+          only adds them; it never removes one. Associations are written for your
+          user account, with no admin rights needed.
+        </p>
+        <ol class="steps" aria-label="How it works">
+          <li>Pick types</li>
+          <li>Add</li>
+          <li>Confirm in Windows</li>
+        </ol>
+        <div class="assoc-tools">
+          <button class="export-btn" id="assoc-select-all" type="button">Select all</button>
+          <button class="export-btn" id="assoc-clear" type="button">Clear</button>
+          <button class="export-btn" id="assoc-refresh" type="button">Refresh</button>
+          <button class="export-btn" id="assoc-reapply" type="button" aria-pressed="false">Re-apply owned</button>
+        </div>
+        <div class="note" id="assoc-result" role="status" aria-live="polite" hidden></div>
+        <div class="assoc-list" id="assoc-list"></div>
+      </div>
+
+      <!-- About -->
+      <div class="settings-pane" id="settings-pane-about" role="tabpanel" aria-labelledby="settings-tab-about" hidden>
+        <dl class="about-grid">
+          <dt class="about-label">Version</dt><dd id="about-version">—</dd>
+          <dt class="about-label">Electron</dt><dd id="about-electron">—</dd>
+          <dt class="about-label">Node</dt><dd id="about-node">—</dd>
+          <dt class="about-label">Mode</dt><dd id="about-mode">—</dd>
+          <dt class="about-label">Executable</dt>
+          <dd class="about-exe-row">
+            <span class="about-exe" id="about-exe">—</span>
+            <button class="export-btn about-copy" id="about-copy" type="button">Copy</button>
+          </dd>
+        </dl>
+        <p class="settings-hint" id="about-copy-status" role="status" aria-live="polite"></p>
+        <p class="about-note">
+          Associations point at this executable. If you move it, use Re-apply
+          owned in File associations.
+        </p>
+      </div>
+
+      <!-- Pinned while the File associations section is shown, so the summary
+           and the action stay visible as the list scrolls. -->
+      <div class="settings-actions" id="assoc-actions" hidden>
+        <p class="assoc-status" id="assoc-status" role="status" aria-live="polite"></p>
+        <button class="primary-btn" id="assoc-apply" type="button" disabled>Add selected</button>
+      </div>
+
+      <footer class="settings-foot">
+        <button class="export-btn" id="settings-close" type="button">Close</button>
+      </footer>
+    </div>
+  </div>
+
+  <script type="module" src="./main.ts"></script>
+</body>
+</html>

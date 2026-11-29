@@ -1,0 +1,29 @@
+appId: com.assetviewer.app
+productName: AssetViewer
+
+directories:
+  output: release
+  buildResources: build
+
+files:
+  - dist/**/*
+  - dist-electron/**/*
+  - package.json
+
+asar: true
+
+win:
+  target:
+    - portable
+    - nsis
+  icon: build/icon.ico
+
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+
+fileAssociations:
+  # Must stay in sync with formatRegistry (tests/registrationMatrix.test.ts)
+  - ext: [glb, gltf, fbx, obj, usd, usda, usdc, usdz, stl, ply, 3mf, dae, 3ds, splat, las, laz, 3dm, step, stp, iges, igs, ifc, dxf, wrl, vrml, vtk, amf, off]
+    name: AssetViewer Model
+    description: Open 3D model files with AssetViewer

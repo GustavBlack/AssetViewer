@@ -1,0 +1,39 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": true
+  },
+  "include": [
+    "src/renderer/viewer/export/fbx/**/*.ts",
+    "src/renderer/viewer/export/usdc/**/*.ts",
+    "src/renderer/viewer/controls/**/*.ts",
+    "src/renderer/viewer/sceneBounds.ts",
+    "src/renderer/viewer/animation/**/*.ts",
+    "tests/helpers/**/*.ts",
+    "tests/cameraHandoff.test.ts",
+    "tests/navigationManager.test.ts",
+    "tests/traverseMath.test.ts",
+    "tests/traverseController.test.ts",
+    "tests/gamepadMapping.test.ts",
+    "tests/settingsStore.test.ts",
+    "tests/spaceMouseDevices.test.ts",
+    "tests/spaceMouseReport.test.ts",
+    "tests/spaceMouseMath.test.ts",
+    "tests/spaceMouseNavigation.test.ts",
+    "tests/gridSpec.test.ts",
+    "tests/scrubField.test.ts",
+    "src/renderer/viewer/gridSpec.ts",
+    "src/renderer/app/ui/scrubField.ts",
+    "tests/gainSlider.test.ts",
+    "src/renderer/app/ui/gainSlider.ts",
+    "src/shared/**/*.ts",
+    "tests/usdcCrateWriter.test.ts",
+    "tests/usdcScene.test.ts",
+    "tests/usdcExportIntegration.test.ts",
+    "tests/exportRoundTrip.test.ts",
+    "tests/addonBoundary.test.ts",
+    "tests/exportFormats.test.ts",
+    "tests/timelineMath.test.ts",
+    "tests/sceneAnimation.test.ts"
+  ]
+}

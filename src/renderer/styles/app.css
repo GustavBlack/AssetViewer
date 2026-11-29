@@ -1,0 +1,1930 @@
+/* App layout and components, styled with Tech Moca tokens (see tokens.css).
+   Layout geometry is fixed: 36px title bar, 260px sidebar, 24px status bar. */
+
+/* ===== Title Bar ===== */
+.titlebar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 36px;
+  background: var(--tm-bg);
+  border-bottom: 1px solid var(--tm-line-soft);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  z-index: var(--z-titlebar);
+  -webkit-app-region: drag;
+  user-select: none;
+}
+
+.titlebar-drag-region {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  padding: 0 var(--space-md);
+  height: 100%;
+  flex: 1;
+  overflow: hidden;
+}
+
+.titlebar-icon {
+  display: flex;
+  color: var(--tm-text);
+}
+
+.titlebar-icon img {
+  display: block;
+  width: 16px;
+  height: 16px;
+  /* The titlebar is a drag region; the mark must not start an image drag. */
+  -webkit-user-drag: none;
+  user-select: none;
+}
+
+.titlebar-title {
+  font: 500 var(--tm-fs-tab)/1.2 var(--tm-font-display);
+  letter-spacing: var(--tm-track-caps);
+  text-transform: uppercase;
+  color: var(--tm-text);
+}
+
+.titlebar-filename {
+  font: 400 var(--tm-fs-meta)/1.2 var(--tm-font-mono);
+  color: var(--tm-text-dim);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 300px;
+  margin-left: var(--space-xs);
+  padding-left: var(--space-sm);
+  border-left: 1px solid var(--tm-line-soft);
+}
+
+.titlebar-controls {
+  display: flex;
+  -webkit-app-region: no-drag;
+  height: 100%;
+}
+
+/* Caption buttons keep the Windows shape: full-height rectangles, not pills. */
+.titlebar-btn {
+  width: 46px;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: none;
+  color: var(--tm-text-dim);
+  cursor: pointer;
+  transition: background var(--tm-t-fast) var(--tm-ease), color var(--tm-t-fast) var(--tm-ease);
+}
+
+.titlebar-btn:hover {
+  background: var(--tm-bg-hover);
+  color: var(--tm-text);
+}
+
+.titlebar-close:hover {
+  background: var(--tm-error-bg);
+  color: var(--tm-error);
+}
+
+.titlebar-btn:focus-visible {
+  outline-offset: -3px;
+}
+
+/* ===== Main Layout ===== */
+.app-layout {
+  position: fixed;
+  top: 36px;
+  left: 0;
+  right: 0;
+  bottom: 24px;
+  display: flex;
+  overflow: hidden;
+}
+
+/* ===== Viewport ===== */
+.viewport {
+  flex: 1;
+  position: relative;
+  background: var(--tm-bg-sunken);
+  overflow: hidden;
+}
+
+#canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* Empty state */
+.empty-state {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  z-index: 10;
+}
+
+.empty-state.hidden {
+  display: none;
+}
+
+.empty-state-content {
+  text-align: center;
+}
+
+.empty-state-content svg {
+  margin-bottom: var(--space-md);
+  color: var(--tm-text-faint);
+}
+
+.empty-state-title {
+  font: 300 var(--tm-fs-d4)/var(--tm-lh-tight) var(--tm-font-display);
+  color: var(--tm-text);
+  margin-bottom: 6px;
+}
+
+.empty-state-subtitle {
+  font-size: var(--tm-fs-body);
+  color: var(--tm-text-dim);
+  margin-bottom: var(--space-md);
+}
+
+.empty-state-formats {
+  display: flex;
+  gap: var(--space-sm);
+  justify-content: center;
+}
+
+.format-badge {
+  font: 400 var(--tm-fs-micro)/1.6 var(--tm-font-mono);
+  text-transform: uppercase;
+  padding: 1px 8px;
+  border-radius: var(--tm-r-pill);
+  background: transparent;
+  color: var(--tm-text-dim);
+  border: 1px solid var(--tm-line);
+}
+
+/* Viewport toolbar (top-left): a segmented control */
+.viewport-toolbar {
+  position: absolute;
+  top: var(--space-md);
+  left: var(--space-md);
+  display: flex;
+  gap: 2px;
+  background: var(--tm-bg-raised);
+  border: 1px solid var(--tm-line);
+  border-radius: var(--tm-r-pill);
+  padding: 3px;
+  z-index: var(--z-viewport-toolbar);
+}
+
+.tool-btn {
+  width: 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: none;
+  border-radius: 50%;
+  color: var(--tm-text-dim);
+  cursor: pointer;
+  transition: background var(--tm-t-fast) var(--tm-ease), color var(--tm-t-fast) var(--tm-ease);
+}
+
+.tool-btn:hover {
+  background: var(--tm-bg-hover);
+  color: var(--tm-text);
+}
+
+.tool-btn.active,
+.tool-btn.active:hover {
+  background: var(--tm-accent);
+  color: var(--tm-accent-ink);
+}
+
+/* Viewport info (bottom-left) */
+.viewport-info {
+  position: absolute;
+  bottom: var(--space-md);
+  left: var(--space-md);
+  background: var(--tm-bg-raised);
+  border: 1px solid var(--tm-line);
+  border-radius: var(--tm-r-pill);
+  padding: 4px 12px;
+  z-index: var(--z-viewport-info);
+  font: 400 var(--tm-fs-meta)/1.5 var(--tm-font-mono);
+  color: var(--tm-text-dim);
+}
+
+/* Viewport controls (bottom-right) */
+.viewport-controls {
+  position: absolute;
+  bottom: var(--space-md);
+  right: var(--space-md);
+  display: flex;
+  gap: 4px;
+  z-index: var(--z-viewport-controls);
+}
+
+.ctrl-btn {
+  width: 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--tm-bg-raised);
+  border: 1px solid var(--tm-line);
+  border-radius: 50%;
+  color: var(--tm-text-dim);
+  cursor: pointer;
+  transition: background var(--tm-t-fast) var(--tm-ease), color var(--tm-t-fast) var(--tm-ease),
+    border-color var(--tm-t-fast) var(--tm-ease);
+}
+
+.ctrl-btn:hover {
+  background: var(--tm-bg-hover);
+  color: var(--tm-text);
+}
+
+/* Toggled on: sand text and a sand-tinted line */
+.ctrl-btn.active {
+  color: var(--tm-focus);
+  border-color: color-mix(in srgb, var(--tm-focus) 45%, var(--tm-line));
+}
+
+.ctrl-btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+/* ===== Sidebar ===== */
+.sidebar {
+  width: 260px;
+  background: var(--tm-bg-raised);
+  border-left: 1px solid var(--tm-line-soft);
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  overflow-x: hidden;
+  z-index: var(--z-sidebar);
+}
+
+/* Panels */
+.panel {
+  border-bottom: 1px solid var(--tm-line-soft);
+}
+
+.panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-md) var(--space-lg);
+  cursor: pointer;
+  user-select: none;
+  transition: background var(--tm-t-fast) var(--tm-ease);
+  border-left: 3px solid transparent;
+}
+
+.panel-header:hover {
+  background: var(--tm-bg-hover);
+}
+
+.panel-header span {
+  font: 500 var(--tm-fs-label)/1.4 var(--tm-font-mono);
+  text-transform: uppercase;
+  letter-spacing: var(--tm-track-eyebrow);
+  color: var(--tm-text-dim);
+  transition: color var(--tm-t-fast) var(--tm-ease);
+}
+
+.panel-header:hover span {
+  color: var(--tm-text);
+}
+
+.panel-chevron {
+  color: var(--tm-text-faint);
+  transition: transform var(--tm-t-fast) var(--tm-ease);
+}
+
+.panel.collapsed .panel-chevron {
+  transform: rotate(-90deg);
+}
+
+.panel-body {
+  padding: 0 var(--space-lg) var(--space-lg);
+  transition: max-height var(--tm-t-fade) var(--tm-ease), opacity var(--tm-t-fast) var(--tm-ease);
+}
+
+.panel.collapsed .panel-body {
+  max-height: 0 !important;
+  padding-top: 0;
+  padding-bottom: 0;
+  opacity: 0;
+  overflow: hidden;
+}
+
+.panel.collapsed {
+  border-bottom: none;
+}
+
+/* Form groups */
+.form-group {
+  margin-bottom: var(--space-lg);
+}
+
+.form-group:last-child {
+  margin-bottom: 0;
+}
+
+.form-group label,
+.panel-label {
+  display: block;
+  font: 500 var(--tm-fs-label)/1.4 var(--tm-font-mono);
+  letter-spacing: var(--tm-track-label);
+  text-transform: uppercase;
+  color: var(--tm-text-dim);
+  margin-bottom: var(--space-sm);
+}
+
+.form-group select,
+.panel-select {
+  width: 100%;
+  padding: 6px 30px 6px 10px;
+  background-color: var(--tm-bg-raised);
+  border: 1px solid var(--tm-line);
+  border-radius: var(--tm-r);
+  color: var(--tm-text);
+  font: 400 var(--tm-fs-small)/1.35 var(--tm-font-body);
+  cursor: pointer;
+  transition: border-color var(--tm-t-fast) var(--tm-ease);
+  appearance: none;
+  -webkit-appearance: none;
+  /* The chevron: two small triangles, the one place a gradient is used. */
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--tm-text-faint) 50%),
+    linear-gradient(135deg, var(--tm-text-faint) 50%, transparent 50%);
+  background-position: calc(100% - 15px) 52%, calc(100% - 11px) 52%;
+  background-size: 4px 4px;
+  background-repeat: no-repeat;
+}
+
+.form-group select option,
+.panel-select option {
+  background: var(--tm-bg-raised);
+  color: var(--tm-text);
+}
+
+.form-group select:hover:not(:focus):not(:disabled),
+.panel-select:hover:not(:focus):not(:disabled) {
+  border-color: var(--tm-line-hover);
+}
+
+.form-group select:focus,
+.form-group select:focus-visible,
+.panel-select:focus,
+.panel-select:focus-visible {
+  outline: none;
+  border-color: var(--tm-focus);
+}
+
+.form-group select:disabled,
+.panel-select:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+/* 0.6.0: number fields that are typed into or scrubbed (the grid fields). */
+.field-row {
+  display: flex;
+  gap: var(--space-sm);
+}
+
+.scrub {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 10px;
+  background: var(--tm-bg-raised);
+  border: 1px solid var(--tm-line);
+  border-radius: var(--tm-r);
+  transition: border-color var(--tm-t-fast) var(--tm-ease);
+}
+
+.scrub:hover {
+  border-color: var(--tm-line-hover);
+}
+
+.scrub:focus-within {
+  border-color: var(--tm-focus);
+}
+
+.scrub-label {
+  flex: none;
+  font: 500 var(--tm-fs-label)/1.4 var(--tm-font-mono);
+  letter-spacing: var(--tm-track-label);
+  text-transform: uppercase;
+  color: var(--tm-text-faint);
+  pointer-events: none;
+}
+
+.scrub-field {
+  flex: 1 1 0;
+  min-width: 0;
+  width: 100%;
+  padding: 6px 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--tm-text);
+  font: 400 var(--tm-fs-small)/1.35 var(--tm-font-mono);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  /* Not being typed in: the field is a drag handle. */
+  cursor: ew-resize;
+  user-select: none;
+}
+
+.scrub-field:focus {
+  cursor: text;
+  user-select: text;
+}
+
+.scrub-field.scrubbing {
+  color: var(--tm-accent);
+}
+
+/* Range sliders */
+.form-group input[type="range"] {
+  width: 100%;
+  height: 4px;
+  -webkit-appearance: none;
+  appearance: none;
+  background: var(--tm-line);
+  border-radius: var(--tm-r-pill);
+  margin: var(--space-sm) 0;
+}
+
+.form-group input[type="range"]:focus-visible {
+  outline-width: 1px;
+  outline-offset: 6px;
+}
+
+.form-group input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--tm-accent);
+  cursor: pointer;
+  border: 2px solid var(--tm-bg-raised);
+  transition: transform var(--tm-t-fast) var(--tm-ease);
+}
+
+.form-group input[type="range"]::-webkit-slider-thumb:hover {
+  transform: scale(1.15);
+}
+
+.form-group input[type="range"]::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--tm-accent);
+  cursor: pointer;
+  border: 2px solid var(--tm-bg-raised);
+}
+
+.slider-value {
+  display: inline-block;
+  font: 400 var(--tm-fs-meta)/1.5 var(--tm-font-mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--tm-text-dim);
+  margin-left: var(--space-sm);
+}
+
+/* Toggle group */
+.toggle-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  margin-bottom: var(--space-lg);
+}
+
+/* 0.6.0: a switch with its own sub-control directly underneath. */
+.toggle-group-tight {
+  margin-bottom: var(--space-sm);
+}
+
+.form-group-sub {
+  padding-left: var(--space-md);
+}
+
+.form-group input[type="range"]:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.form-group-sub:has(input:disabled) label,
+.form-group-sub:has(input:disabled) .slider-value {
+  opacity: 0.5;
+}
+
+.toggle-label[hidden] {
+  display: none;
+}
+
+.toggle-group:last-child {
+  margin-bottom: 0;
+}
+
+.toggle-label {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  cursor: pointer;
+  font-size: var(--tm-fs-small);
+  color: var(--tm-text);
+  user-select: none;
+}
+
+/* Visually hidden, not display:none, so the switch stays in the tab order. */
+.toggle-label input[type="checkbox"] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.toggle-track {
+  width: 32px;
+  height: 18px;
+  background: var(--tm-bg-sunken);
+  border: 1px solid var(--tm-line);
+  border-radius: var(--tm-r-pill);
+  position: relative;
+  transition: background var(--tm-t-switch) var(--tm-ease), border-color var(--tm-t-switch) var(--tm-ease);
+  flex-shrink: 0;
+}
+
+.toggle-track::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--tm-text-dim);
+  transition: left var(--tm-t-switch) var(--tm-ease), background var(--tm-t-switch) var(--tm-ease);
+}
+
+.toggle-label input:checked + .toggle-track {
+  background: var(--tm-accent);
+  border-color: var(--tm-accent);
+}
+
+.toggle-label input:checked + .toggle-track::after {
+  left: 16px;
+  background: var(--tm-accent-ink);
+}
+
+.toggle-label input:focus-visible + .toggle-track {
+  outline: 1px solid var(--tm-focus);
+  outline-offset: 3px;
+}
+
+/* Export panel */
+.export-actions {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-sm);
+  margin-bottom: var(--space-sm);
+}
+
+/* Secondary button. In the export grid it is a keypad cell (8px), in modal
+   action rows it is a pill. */
+.export-btn {
+  padding: 6px 8px;
+  background: transparent;
+  border: 1px solid var(--tm-line);
+  border-radius: var(--tm-r);
+  color: var(--tm-text-dim);
+  font: 400 var(--tm-fs-small)/1.35 var(--tm-font-body);
+  cursor: pointer;
+  transition: background var(--tm-t-fast) var(--tm-ease), color var(--tm-t-fast) var(--tm-ease),
+    border-color var(--tm-t-fast) var(--tm-ease);
+}
+
+.export-btn:hover:not(:disabled) {
+  border-color: var(--tm-line-hover);
+  background: var(--tm-bg-hover);
+  color: var(--tm-text);
+}
+
+.export-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.confirm-actions .export-btn,
+.settings-modal .export-btn {
+  padding: 6px 14px;
+  border-radius: var(--tm-r-pill);
+}
+
+/* FBX-4 texture-mode popover: fixed-positioned on body (sidebar overflow
+   would clip a static child), modal z-index. */
+.export-mode-menu {
+  position: fixed;
+  z-index: var(--z-modal);
+  display: flex;
+  flex-direction: column;
+  min-width: 220px;
+  padding: 6px 0;
+  background: var(--tm-bg-raised);
+  border: 1px solid var(--tm-line);
+  border-radius: var(--tm-r);
+  box-shadow: var(--tm-shadow-float);
+}
+
+.export-mode-item {
+  padding: 5px 12px;
+  background: transparent;
+  border: none;
+  color: var(--tm-text);
+  font: 400 var(--tm-fs-small)/1.45 var(--tm-font-body);
+  text-align: left;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.export-mode-item:hover {
+  background: var(--tm-bg-hover);
+}
+
+.export-mode-item:focus-visible {
+  outline-offset: -2px;
+}
+
+.export-hint {
+  font-size: var(--tm-fs-small);
+  color: var(--tm-text-dim);
+  line-height: var(--tm-lh-ui);
+}
+
+/* Primary button: the one filled action in a group. */
+.primary-btn {
+  padding: 6px var(--space-lg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-sm);
+  background: var(--tm-accent);
+  border: 1px solid var(--tm-accent);
+  border-radius: var(--tm-r-pill);
+  color: var(--tm-accent-ink);
+  font: 600 var(--tm-fs-small)/1.35 var(--tm-font-body);
+  cursor: pointer;
+  transition: background var(--tm-t-fast) var(--tm-ease), border-color var(--tm-t-fast) var(--tm-ease);
+}
+
+.primary-btn:hover {
+  background: var(--tm-accent-strong);
+  border-color: var(--tm-accent-strong);
+}
+
+.primary-btn:active {
+  transform: scale(0.98);
+}
+
+/* ===== Status Bar ===== */
+.statusbar {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 24px;
+  background: var(--tm-bg);
+  border-top: 1px solid var(--tm-line-soft);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 var(--space-md);
+  font: 400 var(--tm-fs-label)/1.6 var(--tm-font-mono);
+  /* Dim at full opacity, not Tech Moca's faint at 80%: these are live values. */
+  color: var(--tm-text-dim);
+  z-index: var(--z-statusbar);
+}
+
+.statusbar-left {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+}
+
+.status-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--tm-ok);
+  transition: background var(--tm-t-fast) var(--tm-ease);
+}
+
+.status-dot.loading {
+  background: var(--tm-warn);
+  animation: pulse 1s ease-in-out infinite;
+}
+
+.status-dot.error {
+  background: var(--tm-error);
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.4; }
+}
+
+.status-text {
+  color: var(--tm-text-dim);
+}
+
+.statusbar-center {
+  color: var(--tm-text-dim);
+}
+
+.statusbar-right {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+}
+
+.statusbar-btn {
+  width: 20px;
+  height: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: none;
+  color: var(--tm-text-faint);
+  cursor: pointer;
+  border-radius: 50%;
+  transition: background var(--tm-t-fast) var(--tm-ease), color var(--tm-t-fast) var(--tm-ease);
+}
+
+.statusbar-btn:hover {
+  background: var(--tm-bg-hover);
+  color: var(--tm-text);
+}
+
+.statusbar-btn:focus-visible {
+  outline-offset: 0;
+}
+
+/* ===== Drag Overlay ===== */
+.drag-overlay {
+  position: fixed;
+  inset: 36px 0 24px 0;
+  background: color-mix(in srgb, var(--tm-bg) 92%, transparent);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: var(--space-md);
+  z-index: var(--z-drag-overlay);
+  border: 2px dashed var(--tm-line-hover);
+  margin: 1px;
+  border-radius: var(--tm-r-card);
+}
+
+.drag-overlay.visible {
+  display: flex;
+}
+
+.drag-overlay svg {
+  color: var(--tm-text-dim);
+}
+
+.drag-overlay p {
+  font: 500 var(--tm-fs-d5)/var(--tm-lh-tight) var(--tm-font-display);
+  color: var(--tm-text);
+}
+
+/* ===== Modal ===== */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: var(--tm-backdrop);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: var(--z-modal);
+}
+
+.modal {
+  background: var(--tm-bg-raised);
+  border: 1px solid var(--tm-line);
+  border-radius: var(--tm-r-card);
+  padding: var(--space-xl);
+  min-width: 320px;
+  max-width: 400px;
+  /* Never taller than the window: a long modal scrolls instead of clipping. */
+  max-height: calc(100vh - 32px);
+  overflow-y: auto;
+  box-shadow: var(--tm-shadow-modal);
+}
+
+.modal h3 {
+  font: 500 var(--tm-fs-d4)/var(--tm-lh-tight) var(--tm-font-display);
+  color: var(--tm-text);
+  margin-bottom: var(--space-lg);
+}
+
+.shortcut-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  margin-bottom: var(--space-lg);
+}
+
+.shortcut-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+  font-size: var(--tm-fs-small);
+  line-height: 1.3;
+  color: var(--tm-text-dim);
+}
+
+.shortcut-row kbd {
+  font: 400 var(--tm-fs-meta)/1.2 var(--tm-font-mono);
+  padding: 1px 8px;
+  background: transparent;
+  border: 1px solid var(--tm-line);
+  border-bottom-width: 2px;
+  border-radius: var(--tm-r-xs);
+  color: var(--tm-text);
+  min-width: 70px;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.modal-close {
+  width: 100%;
+  padding: 6px var(--space-lg);
+  background: transparent;
+  border: 1px solid var(--tm-line);
+  border-radius: var(--tm-r-pill);
+  color: var(--tm-text-dim);
+  font: 400 var(--tm-fs-small)/1.35 var(--tm-font-body);
+  cursor: pointer;
+  transition: background var(--tm-t-fast) var(--tm-ease), color var(--tm-t-fast) var(--tm-ease);
+}
+
+.modal-close:hover {
+  background: var(--tm-bg-hover);
+  color: var(--tm-text);
+}
+
+/* [hidden] must win over .modal-overlay's display:flex */
+.modal-overlay[hidden] {
+  display: none !important;
+}
+
+/* ===== Export gating + confirm dialog ===== */
+/* Capability-disabled export buttons: dashed outline signals "blocked, hover for why". */
+.export-btn.disabled-reason {
+  border: 1px dashed var(--tm-line-hover);
+  opacity: 0.55;
+}
+
+.export-btn.disabled-reason:hover:not(:disabled) {
+  border-color: var(--tm-line-hover);
+  background: transparent;
+  color: var(--tm-text-dim);
+}
+
+.confirm-message {
+  font-size: var(--tm-fs-small);
+  line-height: 1.5;
+  color: var(--tm-text-dim);
+  margin-bottom: var(--space-lg);
+}
+
+.confirm-actions {
+  display: flex;
+  gap: var(--space-sm);
+  justify-content: flex-end;
+}
+
+/* 0.6.0: a question asked in place (Settings → Viewer → Reset). */
+.settings-confirm {
+  padding: 12px;
+  border: 1px solid var(--tm-line);
+  border-radius: var(--tm-r);
+  background: var(--tm-bg);
+}
+
+.settings-confirm[hidden] {
+  display: none;
+}
+
+.settings-confirm p {
+  margin: 0 0 var(--space-md);
+  font-size: var(--tm-fs-small);
+  line-height: 1.5;
+  color: var(--tm-text);
+}
+
+/* ===== Export Progress Overlay ===== */
+/* While an export runs, drop the viewport to grayscale so the user sees a
+   state change immediately, and block interaction to prevent flood-clicking. */
+.viewport.exporting {
+  filter: grayscale(1) brightness(0.8);
+  pointer-events: none;
+  cursor: progress;
+}
+
+.viewport.exporting .viewport-toolbar,
+.viewport.exporting .viewport-controls,
+.viewport.exporting .viewport-info {
+  pointer-events: none;
+}
+
+.export-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: var(--z-modal);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--tm-backdrop);
+  pointer-events: none;
+}
+
+.export-overlay[hidden] {
+  display: none;
+}
+
+.export-popup {
+  background: var(--tm-bg-raised);
+  border: 1px solid var(--tm-line);
+  border-radius: var(--tm-r-card);
+  padding: var(--space-xl);
+  min-width: 280px;
+  max-width: 340px;
+  text-align: center;
+  box-shadow: var(--tm-shadow-modal);
+}
+
+/* In progress: sand */
+.export-spinner {
+  width: 28px;
+  height: 28px;
+  margin: 0 auto var(--space-md);
+  border: 3px solid var(--tm-line);
+  border-top-color: var(--tm-focus);
+  border-radius: 50%;
+  animation: export-spin 0.9s linear infinite;
+}
+
+@keyframes export-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.export-title {
+  font: 500 var(--tm-fs-d5)/var(--tm-lh-tight) var(--tm-font-display);
+  color: var(--tm-text);
+  margin: 0 0 4px;
+}
+
+.export-subtitle {
+  font-size: var(--tm-fs-small);
+  color: var(--tm-text-dim);
+  margin: 0;
+}
+
+.export-progress {
+  height: 6px;
+  border-radius: var(--tm-r-pill);
+  background: var(--tm-bg-hover);
+  overflow: hidden;
+  margin-top: var(--space-lg);
+}
+
+.export-progress-fill {
+  height: 100%;
+  width: 8%;
+  border-radius: var(--tm-r-pill);
+  background: var(--tm-focus);
+  animation: export-loop 1.4s ease-in-out infinite;
+}
+
+/* Fake indeterminate loop — communicates "busy" while the save dialog opens. */
+@keyframes export-loop {
+  0% {
+    width: 8%;
+  }
+  50% {
+    width: 85%;
+  }
+  100% {
+    width: 8%;
+  }
+}
+
+/* ===== Orientation panel (0.3.2) ===== */
+.orient-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+/* Keypad cells, like the export grid: 8px, not pills. */
+.orient-btn {
+  padding: 6px 10px;
+  background: transparent;
+  border: 1px solid var(--tm-line);
+  border-radius: var(--tm-r);
+  color: var(--tm-text-dim);
+  font: 400 var(--tm-fs-small)/1.35 var(--tm-font-body);
+  cursor: pointer;
+  transition: background var(--tm-t-fast) var(--tm-ease), color var(--tm-t-fast) var(--tm-ease),
+    border-color var(--tm-t-fast) var(--tm-ease);
+}
+
+.orient-btn:hover:not(:disabled) {
+  border-color: var(--tm-line-hover);
+  background: var(--tm-bg-hover);
+  color: var(--tm-text);
+}
+
+.orient-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.orient-reset {
+  width: 100%;
+  margin-top: 6px;
+}
+
+/* ===== Settings window (0.5.1) ===== */
+/* Also used by the help modal. */
+.modal-section-title {
+  font: 500 var(--tm-fs-label)/1.4 var(--tm-font-mono);
+  letter-spacing: var(--tm-track-label);
+  text-transform: uppercase;
+  color: var(--tm-text-dim);
+  margin-bottom: 6px;
+}
+
+/* A fixed 460px column: header and tabs, one scrolling pane, an optional
+   pinned action bar, the footer. Only the pane scrolls. */
+.settings-modal {
+  width: 460px;
+  max-width: calc(100vw - 32px);
+  height: min(80vh, 620px);
+  max-height: 80vh;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.settings-head {
+  flex: none;
+  padding: var(--space-xl) var(--space-xl) 0;
+  border-bottom: 1px solid var(--tm-line-soft);
+}
+
+.settings-modal h3 {
+  text-transform: uppercase;
+  letter-spacing: var(--tm-track-caps);
+  margin-bottom: var(--space-sm);
+}
+
+.settings-tabs {
+  display: flex;
+  gap: 2px;
+  margin: 0 -10px;
+}
+
+.settings-tab {
+  padding: 10px 10px 8px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: var(--tm-text-dim);
+  font: 500 var(--tm-fs-tab)/1.2 var(--tm-font-display);
+  letter-spacing: var(--tm-track-caps);
+  text-transform: uppercase;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color var(--tm-t-fast) var(--tm-ease), border-color var(--tm-t-fast) var(--tm-ease);
+}
+
+.settings-tab:hover {
+  color: var(--tm-text);
+}
+
+.settings-tab[aria-selected="true"] {
+  color: var(--tm-text);
+  border-bottom-color: var(--tm-accent);
+}
+
+.settings-tab:focus-visible {
+  outline-offset: -3px;
+}
+
+.settings-pane {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--space-lg) var(--space-xl);
+}
+
+.settings-pane[hidden],
+.settings-actions[hidden] {
+  display: none;
+}
+
+.settings-intro,
+.about-note {
+  font-size: var(--tm-fs-small);
+  line-height: var(--tm-lh-ui);
+  color: var(--tm-text-dim);
+  margin-bottom: var(--space-md);
+}
+
+.settings-hint {
+  font-size: var(--tm-fs-small);
+  line-height: var(--tm-lh-ui);
+  color: var(--tm-text-dim);
+  min-height: 0;
+}
+
+.settings-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-md);
+  padding: 10px 0;
+  border-top: 1px solid var(--tm-line-soft);
+  font-size: var(--tm-fs-body);
+  color: var(--tm-text);
+}
+
+.settings-row.is-disabled .settings-row-label {
+  color: var(--tm-text-dim);
+}
+
+#nav-invert-hint {
+  margin: -4px 0 var(--space-md);
+}
+
+/* 0.6.0: SpaceMouse sensitivity. One line per slider: name, slider, value. */
+.tuning {
+  margin: 0 0 var(--space-lg);
+}
+
+.tuning.is-disabled {
+  opacity: 0.5;
+}
+
+.tuning-title {
+  margin: var(--space-md) 0 4px;
+  font: 500 var(--tm-fs-micro)/1.4 var(--tm-font-mono);
+  letter-spacing: var(--tm-track-eyebrow);
+  text-transform: uppercase;
+  color: var(--tm-text-faint);
+}
+
+.tuning .tuning-row {
+  display: grid;
+  grid-template-columns: 116px minmax(0, 1fr) 48px;
+  align-items: center;
+  column-gap: var(--space-md);
+  margin: 0;
+  min-height: 28px;
+}
+
+.tuning .tuning-row label {
+  margin: 0;
+}
+
+.tuning .tuning-row .slider-value {
+  margin: 0;
+  text-align: right;
+}
+
+.tuning .settings-hint {
+  margin: 4px 0 0;
+}
+
+/* Switch: a real button with role="switch", so it is focusable and announced. */
+.switch {
+  display: inline-flex;
+  flex: none;
+  padding: 0;
+  border: 0;
+  border-radius: var(--tm-r-pill);
+  background: none;
+  cursor: pointer;
+}
+
+.switch-track {
+  position: relative;
+  width: 32px;
+  height: 18px;
+  border: 1px solid var(--tm-line);
+  border-radius: var(--tm-r-pill);
+  background: var(--tm-bg-sunken);
+  transition: background var(--tm-t-switch) var(--tm-ease), border-color var(--tm-t-switch) var(--tm-ease);
+}
+
+.switch-knob {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--tm-text-dim);
+  transition: transform var(--tm-t-switch) var(--tm-ease), background var(--tm-t-switch) var(--tm-ease);
+}
+
+.switch[aria-checked="true"] .switch-track {
+  background: var(--tm-accent);
+  border-color: var(--tm-accent);
+}
+
+.switch[aria-checked="true"] .switch-knob {
+  transform: translateX(14px);
+  background: var(--tm-accent-ink);
+}
+
+.switch:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.switch:focus-visible {
+  outline: 1px solid var(--tm-focus);
+  outline-offset: 3px;
+}
+
+/* Notes: a state, said plainly, with the status tint when there is one. */
+.note {
+  margin: 0 0 var(--space-md);
+  padding: 8px 12px;
+  border: 1px solid var(--tm-line);
+  border-radius: var(--tm-r);
+  background: var(--tm-bg);
+  font-size: var(--tm-fs-small);
+  line-height: var(--tm-lh-ui);
+  color: var(--tm-text-dim);
+}
+
+.note[hidden] {
+  display: none;
+}
+
+.note.is-ok {
+  border-color: var(--tm-ok-line);
+  background: var(--tm-ok-bg);
+  color: var(--tm-ok);
+}
+
+.note.is-warn {
+  border-color: var(--tm-warn-line);
+  background: var(--tm-warn-bg);
+  color: var(--tm-warn);
+}
+
+.note.is-error {
+  border-color: var(--tm-error-line);
+  background: var(--tm-error-bg);
+  color: var(--tm-error);
+}
+
+.note details {
+  margin-top: 6px;
+}
+
+.note summary {
+  cursor: pointer;
+}
+
+.note ul {
+  margin: 6px 0 0 16px;
+  font: 400 var(--tm-fs-meta)/1.5 var(--tm-font-mono);
+  overflow-wrap: anywhere;
+}
+
+/* The three steps of applying an association, on one line. */
+.steps {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  margin: 0 0 var(--space-md);
+  counter-reset: step;
+  font-size: var(--tm-fs-small);
+  color: var(--tm-text-dim);
+}
+
+.steps li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  white-space: nowrap;
+  counter-increment: step;
+}
+
+.steps li::before {
+  content: counter(step);
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border: 1px solid var(--tm-line);
+  border-radius: 50%;
+  font: 500 var(--tm-fs-meta)/1 var(--tm-font-mono);
+}
+
+.steps li:not(:last-child)::after {
+  content: '';
+  width: 22px;
+  height: 1px;
+  margin: 0 var(--space-sm) 0 2px;
+  background: var(--tm-line);
+}
+
+.assoc-tools {
+  display: flex;
+  gap: 6px;
+  margin-bottom: var(--space-md);
+}
+
+.settings-modal .assoc-tools .export-btn,
+.settings-modal .about-copy {
+  padding: 3px 12px;
+}
+
+/* A pressed toggle button: sand, as elsewhere. */
+.settings-modal .export-btn[aria-pressed="true"] {
+  color: var(--tm-focus);
+  border-color: color-mix(in srgb, var(--tm-focus) 45%, var(--tm-line));
+}
+
+.assoc-tools {
+  flex-wrap: wrap;
+}
+
+.assoc-group-title {
+  margin: var(--space-md) 0 4px;
+  font: 500 var(--tm-fs-micro)/1.4 var(--tm-font-mono);
+  letter-spacing: var(--tm-track-eyebrow);
+  text-transform: uppercase;
+  color: var(--tm-text-dim);
+}
+
+.assoc-group-title:first-child {
+  margin-top: 0;
+}
+
+/* Name and state on the first line, extension chips on the second. */
+.assoc-row {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  column-gap: 10px;
+  row-gap: 3px;
+  align-items: center;
+  margin: 0 -8px;
+  padding: 6px 8px;
+  border-radius: var(--tm-r-sm);
+  font-size: var(--tm-fs-small);
+  color: var(--tm-text);
+  cursor: pointer;
+}
+
+.assoc-row:hover {
+  background: var(--tm-bg-hover);
+}
+
+.assoc-row.is-locked {
+  cursor: default;
+}
+
+.assoc-row.is-locked:hover {
+  background: none;
+}
+
+.assoc-row input[type="checkbox"] {
+  width: 14px;
+  height: 14px;
+  margin: 0;
+  accent-color: var(--tm-accent);
+}
+
+.assoc-exts {
+  grid-column: 2 / 4;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.ext-chip {
+  padding: 0 6px;
+  border: 1px solid var(--tm-line);
+  border-radius: var(--tm-r-pill);
+  font: 400 var(--tm-fs-micro)/1.6 var(--tm-font-mono);
+  color: var(--tm-text-dim);
+}
+
+.assoc-state {
+  font: 500 var(--tm-fs-micro)/1.4 var(--tm-font-mono);
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--tm-text-dim);
+}
+
+.assoc-state.is-owned,
+.assoc-state.is-installed {
+  color: var(--tm-ok);
+}
+
+.assoc-state.is-mixed {
+  color: var(--tm-warn);
+}
+
+.assoc-state.is-none {
+  color: var(--tm-text-faint);
+}
+
+.settings-loading {
+  font-size: var(--tm-fs-small);
+  color: var(--tm-text-dim);
+}
+
+/* Blocked and empty states are the dashed ones. */
+.settings-empty {
+  display: grid;
+  gap: var(--space-sm);
+  justify-items: start;
+  padding: 12px 14px;
+  border: 1px dashed var(--tm-line);
+  border-radius: var(--tm-r);
+  font-size: var(--tm-fs-small);
+  color: var(--tm-text-dim);
+}
+
+.settings-error {
+  display: grid;
+  gap: var(--space-sm);
+  justify-items: start;
+}
+
+.settings-actions {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+  padding: 10px var(--space-xl);
+  border-top: 1px solid var(--tm-line-soft);
+}
+
+.assoc-status {
+  flex: 1;
+  font-size: var(--tm-fs-small);
+  line-height: 1.35;
+  color: var(--tm-text-dim);
+}
+
+.assoc-status.is-warn {
+  color: var(--tm-warn);
+}
+
+.primary-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.primary-btn:disabled:hover {
+  background: var(--tm-accent);
+  border-color: var(--tm-accent);
+}
+
+.settings-foot {
+  flex: none;
+  display: flex;
+  justify-content: flex-end;
+  padding: 12px var(--space-xl);
+  border-top: 1px solid var(--tm-line-soft);
+}
+
+.about-grid {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 6px var(--space-lg);
+  align-items: baseline;
+  font: 400 var(--tm-fs-small)/1.5 var(--tm-font-mono);
+  color: var(--tm-text);
+  margin-bottom: var(--space-sm);
+}
+
+.about-grid dd {
+  margin: 0;
+  min-width: 0;
+}
+
+.about-label {
+  font: 500 var(--tm-fs-label)/1.5 var(--tm-font-mono);
+  letter-spacing: var(--tm-track-caps);
+  text-transform: uppercase;
+  color: var(--tm-text-dim);
+}
+
+.about-exe-row {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-sm);
+}
+
+/* Selectable, so the path can still be copied by hand if the button fails. */
+.about-exe {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+
+#about-copy-status {
+  min-height: 18px;
+  margin-bottom: var(--space-sm);
+}
+
+/* NAV-2: transient traverse speed hint (inside #viewport-info). */
+.speed-hint {
+  margin-left: 10px;
+  color: var(--tm-focus);
+  opacity: 0;
+  transition: opacity var(--tm-t-fade) var(--tm-ease);
+}
+
+.speed-hint.visible {
+  opacity: 1;
+}
+
+/* NAV-3: transient gamepad toast above the viewport controls. */
+/* 0.6.0: SpaceMouse capture indicator, top right of the viewport. The one
+   place the interface uses blue (style.md, "SpaceMouse HUD"): it marks a
+   different input device holding the camera, and nothing else looks like it. */
+.spacemouse-hud {
+  position: absolute;
+  top: var(--space-md);
+  right: var(--space-md);
+  z-index: var(--z-viewport-controls);
+  padding: 5px 12px;
+  border: 1px solid rgba(110, 150, 230, 0.35);
+  border-radius: 999px;
+  background: rgba(16, 34, 78, 0.72);
+  color: #d6e2ff;
+  font: 500 var(--tm-fs-small)/1.4 var(--tm-font-body);
+  pointer-events: none;
+  user-select: none;
+  opacity: 0;
+  /* Appears at once on capture, fades when the camera is handed back. */
+  transition: opacity 200ms var(--tm-ease);
+}
+
+.spacemouse-hud.visible {
+  opacity: 1;
+  transition-duration: 60ms;
+}
+
+.nav-toast {
+  position: absolute;
+  bottom: calc(var(--space-md) + 44px);
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--tm-bg-raised);
+  border: 1px solid var(--tm-line);
+  border-radius: var(--tm-r-pill);
+  padding: 6px 14px;
+  font: 400 var(--tm-fs-small)/1.45 var(--tm-font-mono);
+  color: var(--tm-text);
+  box-shadow: var(--tm-shadow-float);
+  z-index: var(--z-viewport-controls);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity var(--tm-t-fade) var(--tm-ease);
+}
+
+.nav-toast.visible {
+  opacity: 1;
+}
+
+/* ===== 0.5.0: tool-mode switcher (top-left toolbar) ===== */
+.tool-btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+  background: transparent;
+  color: var(--tm-text-dim);
+}
+
+.tool-btn[hidden] {
+  display: none;
+}
+
+.tool-sep {
+  width: 1px;
+  margin: 5px 2px;
+  background: var(--tm-line);
+}
+
+/* ===== 0.5.0: outliner (right sidebar, only with 2+ objects) ===== */
+.panel[hidden] {
+  display: none;
+}
+
+.panel-header-tools {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+}
+
+.outliner-add {
+  width: 20px;
+  height: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 50%;
+  color: var(--tm-text-faint);
+  cursor: pointer;
+  transition: color var(--tm-t-fast) var(--tm-ease), border-color var(--tm-t-fast) var(--tm-ease);
+}
+
+.outliner-add:hover {
+  border-color: var(--tm-line-hover);
+  color: var(--tm-text);
+}
+
+.outliner-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: 232px;
+  min-height: 28px;
+  overflow-y: auto;
+  margin: 0 calc(var(--space-sm) * -1);
+}
+
+.outliner-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  height: 26px;
+  padding: 0 var(--space-sm);
+  border-radius: var(--tm-r-sm);
+  border-left: 2px solid transparent;
+  color: var(--tm-text-dim);
+  font-size: var(--tm-fs-small);
+  cursor: pointer;
+  user-select: none;
+  flex-shrink: 0;
+}
+
+.outliner-row:hover {
+  background: var(--tm-bg-hover);
+  color: var(--tm-text);
+}
+
+/* Inside a scrolling list: keep the ring within the row so it is not clipped. */
+.outliner-row:focus-visible {
+  outline: 1px solid var(--tm-focus);
+  outline-offset: -1px;
+}
+
+.outliner-row.selected {
+  background: var(--tm-accent-wash);
+  border-left-color: var(--tm-accent);
+  color: var(--tm-text);
+}
+
+.outliner-icon {
+  display: flex;
+  flex-shrink: 0;
+  color: var(--tm-text-faint);
+}
+
+.outliner-row.selected .outliner-icon {
+  color: var(--tm-text);
+}
+
+/* "Has animation" marker: information, not a selection state. */
+.outliner-anim {
+  display: flex;
+  flex-shrink: 0;
+  color: var(--tm-text-dim);
+}
+
+.outliner-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.outliner-remove {
+  width: 18px;
+  height: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  background: transparent;
+  border: none;
+  border-radius: 50%;
+  color: var(--tm-text-faint);
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity var(--tm-t-fast) var(--tm-ease);
+}
+
+.outliner-row:hover .outliner-remove,
+.outliner-remove:focus-visible {
+  opacity: 1;
+}
+
+.outliner-remove:hover {
+  background: var(--tm-error-bg);
+  color: var(--tm-error);
+}
+
+/* ===== 0.5.0: animation timeline (one global track, bottom of viewport) ===== */
+.timeline {
+  position: absolute;
+  left: var(--space-md);
+  right: var(--space-md);
+  bottom: var(--space-md);
+  height: 36px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 6px;
+  background: var(--tm-bg-raised);
+  border: 1px solid var(--tm-line);
+  border-radius: var(--tm-r-card);
+  z-index: var(--z-viewport-controls);
+  user-select: none;
+}
+
+.timeline[hidden] {
+  display: none;
+}
+
+.timeline-btn {
+  width: 24px;
+  height: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  background: transparent;
+  border: none;
+  border-radius: 50%;
+  color: var(--tm-text-dim);
+  cursor: pointer;
+  transition: background var(--tm-t-fast) var(--tm-ease), color var(--tm-t-fast) var(--tm-ease);
+}
+
+.timeline-btn:hover {
+  background: var(--tm-bg-hover);
+  color: var(--tm-text);
+}
+
+/* Toggled on (loop): sand */
+.timeline-btn.active {
+  color: var(--tm-focus);
+}
+
+.timeline-btn .icon-pause,
+.timeline-btn.playing .icon-play {
+  display: none;
+}
+
+.timeline-btn.playing .icon-pause {
+  display: block;
+}
+
+.timeline-readout {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  flex-shrink: 0;
+  margin: 0 6px 0 2px;
+  font-family: var(--tm-font-mono);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.timeline-frame {
+  min-width: 34px;
+  font-size: var(--tm-fs-small);
+  font-weight: 500;
+  text-align: right;
+  color: var(--tm-text);
+}
+
+.timeline-range {
+  font-size: var(--tm-fs-micro);
+  color: var(--tm-text-faint);
+}
+
+.timeline-track {
+  flex: 1;
+  min-width: 0;
+  height: 26px;
+  background: var(--tm-bg-sunken);
+  border: 1px solid var(--tm-line);
+  border-radius: var(--tm-r-sm);
+  overflow: hidden;
+  cursor: default;
+  touch-action: none;
+}
+
+.timeline-track.zone-hot,
+.timeline-track.sliding {
+  cursor: ew-resize;
+}
+
+.timeline-track canvas {
+  display: block;
+}
+
+/* The timeline takes the bottom edge; the other bottom widgets sit above it. */
+.viewport.has-timeline .viewport-info,
+.viewport.has-timeline .viewport-controls {
+  bottom: calc(var(--space-md) + 44px);
+}
+
+.viewport.has-timeline .nav-toast {
+  bottom: calc(var(--space-md) + 88px);
+}
+
+.viewport.exporting .timeline {
+  pointer-events: none;
+}
+
+/* ===== 0.5.0: "add to scene" drop target inside the drag overlay ===== */
+.drag-add-zone {
+  position: absolute;
+  left: var(--space-lg);
+  right: var(--space-lg);
+  bottom: var(--space-lg);
+  height: 22%;
+  min-height: 64px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-sm);
+  border: 1.5px dashed var(--tm-line-hover);
+  border-radius: var(--tm-r);
+  color: var(--tm-text-dim);
+  font-size: var(--tm-fs-body);
+  pointer-events: none;
+  transition: background var(--tm-t-fast) var(--tm-ease), color var(--tm-t-fast) var(--tm-ease);
+}
+
+.drag-add-zone[hidden] {
+  display: none;
+}
+
+.drag-add-zone.hot {
+  background: var(--tm-selection);
+  border-style: solid;
+  border-color: var(--tm-focus);
+  color: var(--tm-text);
+}
