@@ -1,6 +1,7 @@
 import { app } from 'electron'
 import * as fs from 'fs'
 import { pickModelPathFromArgv } from './launchArgs'
+import { allowReadPath } from './readAllowlist'
 
 /**
  * Ensure only one instance of the app runs.
@@ -31,6 +32,7 @@ export function setupSingleInstance(win: Electron.BrowserWindow): void {
         }
       })
       if (filePath) {
+        allowReadPath(filePath)
         win.webContents.send('main:file-open', filePath)
       }
     }

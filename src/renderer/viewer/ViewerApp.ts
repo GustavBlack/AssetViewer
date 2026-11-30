@@ -1,6 +1,6 @@
 // ViewerApp — core Three.js scene management
 import * as THREE from 'three'
-import { RGBELoader } from 'three/addons/loaders/RGBELoader.js'
+import { HDRLoader } from 'three/addons/loaders/HDRLoader.js'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { TransformControls } from 'three/addons/controls/TransformControls.js'
 import { PostProcessing } from './postprocessing'
@@ -211,13 +211,13 @@ export class ViewerApp {
   private tickListeners = new Set<() => void>()
   /** Sidecar fetches (textures) still in flight for the most recent load. */
   private pendingResources = 0
-  private clock: THREE.Clock
+  private timer: THREE.Timer
   private currentState: ViewerState
   private loadingManager: THREE.LoadingManager
   private pmremGenerator: THREE.PMREMGenerator | null = null
 
   // Environment / IBL
-  private rgbeLoader: RGBELoader
+  private hdrLoader: HDRLoader
   private envEquirect: THREE.DataTexture | null = null
   private envPMREM: THREE.Texture | null = null
   private currentEnvName: string = 'none'
@@ -262,7 +262,7 @@ export class ViewerApp {
     this.renderer.toneMappingExposure = 1.0
     this.renderer.outputColorSpace = SRGBColorSpace
     this.renderer.shadowMap.enabled = true
-    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap
+    this.renderer.shadowMap.type = THREE.PCFShadowMap
 
     // Scene
     this.scene = new THREE.Scene()
@@ -378,8 +378,10 @@ export class ViewerApp {
     this.axesHelper.visible = false
     this.scene.add(this.axesHelper)
 
-    // Animation clock
-    this.clock = new THREE.Clock()
+    // Animation timer. connect(document) keeps the Page Visibility behaviour
+    // that Clock used to provide (r174 moved it out of the constructor).
+    this.timer = new THREE.Timer()
+    this.timer.connect(document)
 
     // Loading manager — handles Draco decoder paths
     this.loadingManager = new THREE.LoadingManager()
@@ -389,7 +391,7 @@ export class ViewerApp {
     this.pmremGenerator.compileEquirectangularShader()
 
     // HDR environment loader for image-based lighting
-    this.rgbeLoader = new RGBELoader()
+    this.hdrLoader = new HDRLoader()
 
     this.resize()
     window.addEventListener('resize', () => this.resize())
@@ -1684,7 +1686,7 @@ export class ViewerApp {
 
     const requestId = ++this.envRequestId
     try {
-      const texture = await this.rgbeLoader.loadAsync(`/env/${name}.hdr`)
+      const texture = await this.hdrLoader.loadAsync(`/env/${name}.hdr`)
       // A newer request superseded this one; discard the result
       if (requestId !== this.envRequestId) {
         texture.dispose()
@@ -1773,7 +1775,7 @@ export class ViewerApp {
 
   setShadowType(value: string): void {
     this.renderer.shadowMap.type = value === 'soft'
-      ? THREE.PCFSoftShadowMap
+      ? THREE.PCFShadowMap
       : value === 'hard'
         ? THREE.BasicShadowMap
         : 0 // NoShadowMap
@@ -1786,7 +1788,8 @@ export class ViewerApp {
     const animate = () => {
       requestAnimationFrame(animate)
 
-      const delta = this.clock.getDelta()
+      this.timer.update()
+      const delta = this.timer.getDelta()
 
       // NAV-1: the active navigation mode advances — in Orbit this is the
       // single controls.update() per frame; in Traverse the fly camera.
@@ -1845,6 +1848,6 @@ export class ViewerApp {
     this.post.dispose()
     this.renderer.dispose()
     this.pmremGenerator?.dispose()
-    this.clock = new THREE.Clock()
+    this.timer.disconnect()
   }
 }

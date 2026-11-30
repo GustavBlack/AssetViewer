@@ -152,7 +152,6 @@ type Excluded = () => Iterable<THREE.Object3D | null | undefined>
 class SceneAoPass extends GTAOPass {
   private readonly aoScene: THREE.Scene
   private readonly excluded: Excluded
-  private readonly hidden: Array<[THREE.Object3D, boolean]> = []
 
   constructor(scene: THREE.Scene, camera: THREE.Camera, excluded: Excluded) {
     super(scene, camera)
@@ -171,27 +170,6 @@ class SceneAoPass extends GTAOPass {
     )
   }
 
-  /**
-   * super hides points and lines and restores them from its own cache, which
-   * only covers objects that are in the scene at that moment. An excluded
-   * object may not be (a splat viewer is created before it is mounted), so
-   * these are remembered and restored here rather than through that cache.
-   */
-  override overrideVisibility(): void {
-    super.overrideVisibility()
-    for (const object of this.excluded()) {
-      if (!object) continue
-      this.hidden.push([object, object.visible])
-      object.visible = false
-    }
-  }
-
-  override restoreVisibility(): void {
-    super.restoreVisibility()
-    for (const [object, visible] of this.hidden) object.visible = visible
-    this.hidden.length = 0
-  }
-
   override render(
     renderer: THREE.WebGLRenderer,
     writeBuffer: THREE.WebGLRenderTarget,
@@ -201,6 +179,17 @@ class SceneAoPass extends GTAOPass {
   ): void {
     const shadowAutoUpdate = renderer.shadowMap.autoUpdate
     const background = this.aoScene.background
+    // r187 renamed GTAOPass's visibility hooks to private `_overrideVisibility`
+    // / `_restoreVisibility`, which the types do not expose. Hide the excluded
+    // objects for the whole pass instead: they are gizmo meshes that must not
+    // write into the normal/depth buffer, and they are not part of the AO
+    // scene's own visibility cache.
+    const hidden: Array<[THREE.Object3D, boolean]> = []
+    for (const object of this.excluded()) {
+      if (!object) continue
+      hidden.push([object, object.visible])
+      object.visible = false
+    }
     renderer.shadowMap.autoUpdate = false
     this.aoScene.background = null
     try {
@@ -208,6 +197,7 @@ class SceneAoPass extends GTAOPass {
     } finally {
       this.aoScene.background = background
       renderer.shadowMap.autoUpdate = shadowAutoUpdate
+      for (const [object, visible] of hidden) object.visible = visible
     }
   }
 }

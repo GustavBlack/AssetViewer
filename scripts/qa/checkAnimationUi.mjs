@@ -48,9 +48,11 @@ const viewHash = async () => {
 
 // ---- 1. single animated FBX --------------------------------------------------------
 await ready('Vertices: 36')
+// The startup cube also has 36 vertices; wait for the fixture itself.
+await c.waitFor(`document.getElementById('titlebar-filename').textContent === 'anim-cube-f0.fbx'`)
 await c.sleep(600)
 let u = await ui()
-check('single FBX: timeline visible, outliner hidden', !u.timelineHidden && u.outlinerHidden, u.range)
+check('single FBX: timeline visible, outliner visible', !u.timelineHidden && !u.outlinerHidden, u.range)
 check('single FBX: plays on load, loop on', u.playing && u.loop)
 const f0 = u.frame
 await c.sleep(500)
@@ -85,7 +87,7 @@ u = await ui()
 check('loop on: playback keeps running past the end', u.playing)
 await click('#timeline-play')
 
-// transform a single object (no outliner, implicit target)
+// transform a single object (implicit target)
 await c.key('2', 'Digit2', 0, 50)
 await c.sleep(200)
 u = await ui()
@@ -169,20 +171,20 @@ await c.key('f', 'KeyF', 0, 70)
 await c.sleep(400)
 await c.shot(S + 'v9-four-objects-rebased.png')
 
-// remove objects down to one → outliner hides again
+// remove objects down to one → outliner stays visible (0.6.0: any non-empty scene)
 for (let i = 0; i < 3; i++) {
   await c.evalJs(`document.querySelector('.outliner-row:last-child .outliner-remove').click()`)
   await c.sleep(250)
 }
 u = await ui()
-check('back to one object: outliner hidden, timeline still shown', u.outlinerHidden && !u.timelineHidden, u.status)
+check('back to one object: outliner visible, timeline still shown', !u.outlinerHidden && !u.timelineHidden, u.status)
 
-// ---- 4. non-animated single asset: nothing new on screen --------------------------
+// ---- 4. non-animated single asset: no timeline, outliner still visible ------------
 await c.drop([F + 'cube.obj'])
 await ready('OBJ')
 await c.sleep(500)
 u = await ui()
-check('static asset: no timeline, no outliner', u.timelineHidden && u.outlinerHidden, u.status)
+check('static asset: no timeline, outliner visible', u.timelineHidden && !u.outlinerHidden, u.status)
 check('static asset: plain title', !u.title.includes('+'), u.title)
 await c.shot(S + 'v10-static-obj.png')
 

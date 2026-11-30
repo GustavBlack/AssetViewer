@@ -1,5 +1,6 @@
-import { Menu, BrowserWindow } from 'electron'
+import { app, Menu, BrowserWindow } from 'electron'
 import { openFilesWindow } from './fileOpen'
+import { allowReadPath } from './readAllowlist'
 
 function createMenu(win: BrowserWindow): void {
   const template: Electron.MenuItemConstructorOptions[] = [
@@ -12,6 +13,7 @@ function createMenu(win: BrowserWindow): void {
           click: async () => {
             // Several files selected together open as one scene.
             const paths = await openFilesWindow(win)
+            for (const filePath of paths) allowReadPath(filePath)
             if (paths.length > 0) {
               win.webContents.send('main:files-open', paths)
             }
@@ -23,6 +25,7 @@ function createMenu(win: BrowserWindow): void {
           accelerator: 'CmdOrCtrl+Shift+O',
           click: async () => {
             const paths = await openFilesWindow(win, { add: true })
+            for (const filePath of paths) allowReadPath(filePath)
             if (paths.length > 0) {
               win.webContents.send('main:files-add', paths)
             }
@@ -69,7 +72,8 @@ function createMenu(win: BrowserWindow): void {
           },
         },
         { type: 'separator' },
-        { role: 'toggleDevTools' },
+        // DevTools are a development tool; a packaged build does not offer them.
+        ...(app.isPackaged ? [] : [{ role: 'toggleDevTools' as const }]),
         { role: 'togglefullscreen' },
       ],
     },

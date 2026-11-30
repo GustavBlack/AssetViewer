@@ -36,7 +36,11 @@ declare global {
       onShowHelp: (cb: () => void) => () => void
       onShowAbout: (cb: () => void) => () => void
       onExport: (cb: (format: ExportFormat, options?: { embedTextures?: boolean }) => void) => () => void
-      send: (channel: string, data: unknown) => void
+      minimize: () => void
+      maximize: () => void
+      close: () => void
+      fullscreen: () => void
+      registerDroppedPaths: (paths: string[]) => Promise<void>
       aboutInfo: () => Promise<{
         appName: string
         appVersion: string

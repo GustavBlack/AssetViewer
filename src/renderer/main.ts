@@ -565,15 +565,15 @@ function handleCloseModel(): void {
 
 // ===== Title Bar Controls =====
 document.getElementById('btn-minimize')?.addEventListener('click', () => {
-  window.electronAPI.send('window:minimize', null)
+  window.electronAPI.minimize()
 })
 
 document.getElementById('btn-maximize')?.addEventListener('click', () => {
-  window.electronAPI.send('window:maximize', null)
+  window.electronAPI.maximize()
 })
 
 document.getElementById('btn-close')?.addEventListener('click', () => {
-  window.electronAPI.send('window:close', null)
+  window.electronAPI.close()
 })
 
 // ===== File Open =====
@@ -671,7 +671,7 @@ document.getElementById('ctrl-traverse')?.addEventListener('click', () => {
 })
 
 document.getElementById('ctrl-fullscreen')?.addEventListener('click', () => {
-  window.electronAPI.send('window:fullscreen', null)
+  window.electronAPI.fullscreen()
 })
 
 // ===== Sidebar Panels (collapse/expand) =====
@@ -1100,6 +1100,9 @@ document.addEventListener('drop', async (e) => {
       const add = addToScene || i > 0
       const diskPath = window.electronAPI.getDroppedFilePath(file)
       if (diskPath) {
+        // Main checks the path (existing file, supported extension) before
+        // allowing renderer:read-file to read it.
+        await window.electronAPI.registerDroppedPaths([diskPath])
         await loadFromPath(diskPath, add)
       } else {
         await loadFromMemory(file, file.name.split('.').pop()?.toLowerCase() || '', add)
@@ -1341,35 +1344,8 @@ window.electronAPI.onShowAbout?.(() => {
   settingsModal?.open('about')
 })
 
-// ===== Window drag region =====
-const dragRegion = document.getElementById('titlebar-drag')
-if (dragRegion) {
-  let isDragging = false
-  let startX = 0
-  let startY = 0
-  let winX = 0
-  let winY = 0
-
-  dragRegion.addEventListener('mousedown', (e) => {
-    if ((e.target as HTMLElement).closest('.titlebar-btn')) return
-    isDragging = true
-    startX = e.clientX
-    startY = e.clientY
-    // Get current window position via IPC
-    window.electronAPI.send('window:get-position', null)
-  })
-
-  document.addEventListener('mousemove', (e) => {
-    if (!isDragging) return
-    const dx = e.clientX - startX
-    const dy = e.clientY - startY
-    window.electronAPI.send('window:move', { dx, dy })
-  })
-
-  document.addEventListener('mouseup', () => {
-    isDragging = false
-  })
-}
+// The title bar drags through CSS `-webkit-app-region: drag` (app.css); no
+// renderer-side window-position IPC is needed.
 
 // ===== Resize observer for canvas =====
 const resizeObserver = new ResizeObserver(() => {

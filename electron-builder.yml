@@ -12,6 +12,17 @@ files:
 
 asar: true
 
+# Hardening: flip Electron fuses after packaging, before signing. ASAR
+# integrity is meaningful because asar.disableIntegrity is not set.
+electronFuses:
+  runAsNode: false
+  enableCookieEncryption: true
+  enableNodeOptionsEnvironmentVariable: false
+  enableNodeCliInspectArguments: false
+  enableEmbeddedAsarIntegrityValidation: true
+  onlyLoadAppFromAsar: true
+  grantFileProtocolExtraPrivileges: false
+
 win:
   target:
     - portable

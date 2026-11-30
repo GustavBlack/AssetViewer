@@ -14,6 +14,23 @@ function hasColorAttribute(geometry: THREE.BufferGeometry): boolean {
   return Boolean(geometry.getAttribute('color'))
 }
 
+/**
+ * r185: PLYLoader honours the file's data types, so `float64`/`double` fields
+ * arrive as Float64Array attributes. WebGL vertex attributes must be Float32;
+ * convert the ones the renderer uploads.
+ */
+function toFloat32Attributes(geometry: THREE.BufferGeometry): void {
+  for (const name of ['position', 'normal', 'uv', 'color']) {
+    const attribute = geometry.getAttribute(name)
+    if (attribute && attribute.array instanceof Float64Array) {
+      geometry.setAttribute(
+        name,
+        new THREE.Float32BufferAttribute(Array.from(attribute.array), attribute.itemSize)
+      )
+    }
+  }
+}
+
 export const plyLoader: LoaderDefinition = {
   id: 'ply',
   extensions: ['ply'],
@@ -40,6 +57,7 @@ export const plyLoader: LoaderDefinition = {
     }
 
     const geometry = new PLYLoader(deps.manager).parse(arrayBuffer)
+    toFloat32Attributes(geometry)
 
     // Face-less (or zero-face) PLY → point cloud.
     if (classification === 'point-cloud' || !geometry.index) {

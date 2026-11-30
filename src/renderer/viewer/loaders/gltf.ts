@@ -68,7 +68,7 @@ export const gltfLoader: LoaderDefinition = {
       const bomLen = bytes[0] === 0xef && bytes[1] === 0xbb && bytes[2] === 0xbf ? 3 : 0
       const jsonText = new TextDecoder('utf-8').decode(bytes.subarray(bomLen))
       try {
-        gltf = await loader.parse(jsonText, MODEL_ASSET_BASE)
+        gltf = await loader.parseAsync(jsonText, MODEL_ASSET_BASE)
       } catch (err) {
         // 0.3.3: sidecar failures (missing .bin / texture) surface with the
         // missing resource named instead of a bare decode error.

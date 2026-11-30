@@ -12,6 +12,9 @@
 // handler accepts, without `requestDevice()` and without a user gesture.
 
 import { is3dconnexionDevice } from '../shared/spaceMouseDevices'
+import { appOrigins } from './appOrigin'
+
+export { appOrigins }
 
 /** The part of Electron's device-permission details this module reads. */
 export interface HidPermissionDetails {
@@ -34,15 +37,4 @@ export function hidDeviceAllowed(
   return is3dconnexionDevice(vendorId, productId)
 }
 
-/** The origins the app's own page is served from (packaged, and the dev server). */
-export function appOrigins(devServerUrl: string | undefined): string[] {
-  const origins = ['assetviewer://app']
-  if (devServerUrl) {
-    try {
-      origins.push(new URL(devServerUrl).origin)
-    } catch {
-      // Not a URL: the dev server is not in use.
-    }
-  }
-  return origins
-}
+

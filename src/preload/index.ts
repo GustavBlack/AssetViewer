@@ -108,8 +108,17 @@ contextBridge.exposeInMainWorld('electronAPI', {
     return () => ipcRenderer.removeListener('main:export', handler)
   },
 
-  // Send renderer events to main (if needed in future)
-  send: (channel: string, data: unknown) => ipcRenderer.send(channel, data),
+  // Window controls from the custom title bar. Explicit channels only — no
+  // generic send() escape hatch.
+  minimize: () => ipcRenderer.send('window:minimize'),
+  maximize: () => ipcRenderer.send('window:maximize'),
+  close: () => ipcRenderer.send('window:close'),
+  fullscreen: () => ipcRenderer.send('window:fullscreen'),
+
+  // Drag-and-drop: main checks the paths (existing file, supported extension)
+  // before allowing renderer:read-file to read them.
+  registerDroppedPaths: (paths: string[]) =>
+    ipcRenderer.invoke('renderer:register-dropped', paths) as Promise<void>,
 
   // ===== About modal + file associations (0.3.3) =====
   aboutInfo: () => ipcRenderer.invoke('about:info') as Promise<{

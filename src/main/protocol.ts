@@ -53,15 +53,49 @@ export function registerPrivilegedScheme(): void {
  */
 export function registerProtocol(): void {
   protocol.handle(PROTOCOL, (request) => {
-    const targetPath = resolveInside(getDistDir(), request.url)
+    const distDir = realDir(getDistDir())
+    if (!distDir) {
+      return new Response('Not Found', { status: 404 })
+    }
+
+    const targetPath = resolveInside(distDir, request.url)
     if (!targetPath) {
       return new Response('Forbidden', { status: 403 })
     }
-    if (!isFile(targetPath)) {
+
+    // Resolve symlinks/junctions and re-check containment: a link inside dist
+    // must not reach a file outside it.
+    const realTarget = realFile(targetPath)
+    if (!realTarget) {
       return new Response('Not Found', { status: 404 })
     }
-    return net.fetch(pathToFileURL(targetPath).toString())
+    if (!isInside(distDir, realTarget)) {
+      return new Response('Forbidden', { status: 403 })
+    }
+
+    return net.fetch(pathToFileURL(realTarget).toString())
   })
+}
+
+function realDir(dir: string): string | null {
+  try {
+    return fs.realpathSync(dir)
+  } catch {
+    return null
+  }
+}
+
+function realFile(file: string): string | null {
+  try {
+    const real = fs.realpathSync(file)
+    return fs.statSync(real).isFile() ? real : null
+  } catch {
+    return null
+  }
+}
+
+function isInside(root: string, target: string): boolean {
+  return target === root || target.startsWith(root + path.sep)
 }
 
 function getDistDir(): string {
@@ -94,10 +128,3 @@ function resolveInside(distDir: string, requestUrl: string): string | null {
   return targetPath
 }
 
-function isFile(targetPath: string): boolean {
-  try {
-    return fs.statSync(targetPath).isFile()
-  } catch {
-    return false
-  }
-}

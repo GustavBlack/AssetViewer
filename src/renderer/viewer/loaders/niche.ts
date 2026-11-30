@@ -67,8 +67,16 @@ export const vtkLoader: LoaderDefinition = {
   async load(sourcePath, _ext, deps) {
     const buffer = await deps.readSourceBuffer(sourcePath)
     try {
-      const object = new VTKLoader(deps.manager).parse(buffer)
-      return { object, kind: 'mesh', metadata: { sourceFormat: 'vtk' } }
+      // VTKLoader.parse returns a BufferGeometry, not an Object3D.
+      const geometry = new VTKLoader(deps.manager).parse(buffer)
+      const group = new THREE.Group()
+      group.add(
+        new THREE.Mesh(
+          geometry,
+          new THREE.MeshStandardMaterial({ roughness: 0.85, metalness: 0.05 })
+        )
+      )
+      return { object: group, kind: 'mesh', metadata: { sourceFormat: 'vtk' } }
     } catch (err) {
       throw new LoadError(
         'decode-failed',
@@ -86,7 +94,8 @@ export const amfLoader: LoaderDefinition = {
   async load(sourcePath, _ext, deps) {
     const buffer = await deps.readSourceBuffer(sourcePath)
     try {
-      const object = await new AMFLoader(deps.manager).parseAsync(buffer, '')
+      // AMFLoader.parse is synchronous and takes the raw ArrayBuffer.
+      const object = new AMFLoader(deps.manager).parse(buffer)
       return { object, kind: 'mesh', metadata: { sourceFormat: 'amf' } }
     } catch (err) {
       throw new LoadError(

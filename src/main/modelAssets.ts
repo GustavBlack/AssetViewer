@@ -34,6 +34,13 @@ export function registerModelAssetProtocol(): void {
       return new Response('Not Found', { status: 404 })
     }
 
+    let root: string
+    try {
+      root = fs.realpathSync(modelRoot)
+    } catch {
+      return new Response('Not Found', { status: 404 })
+    }
+
     let pathname: string
     try {
       pathname = new URL(request.url).pathname
@@ -47,20 +54,28 @@ export function registerModelAssetProtocol(): void {
       rel = rel.slice('asset/'.length)
     }
 
-    const targetPath = path.normalize(path.join(modelRoot, rel))
-    if (targetPath !== modelRoot && !targetPath.startsWith(modelRoot + path.sep)) {
+    const targetPath = path.normalize(path.join(root, rel))
+    if (targetPath !== root && !targetPath.startsWith(root + path.sep)) {
       return new Response('Forbidden', { status: 403 })
     }
 
+    // Resolve symlinks/junctions and re-check containment: a link inside the
+    // model folder must not reach a file outside it.
+    let realTarget: string
     try {
-      if (!fs.statSync(targetPath).isFile()) {
+      realTarget = fs.realpathSync(targetPath)
+      if (!fs.statSync(realTarget).isFile()) {
         return new Response('Not Found', { status: 404 })
       }
     } catch {
       return new Response('Not Found', { status: 404 })
     }
 
-    return net.fetch(pathToFileURL(targetPath).toString())
+    if (realTarget !== root && !realTarget.startsWith(root + path.sep)) {
+      return new Response('Forbidden', { status: 403 })
+    }
+
+    return net.fetch(pathToFileURL(realTarget).toString())
   })
 }
 

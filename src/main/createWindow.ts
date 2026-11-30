@@ -1,6 +1,7 @@
 import { BrowserWindow, screen, nativeTheme, app } from 'electron'
 import * as path from 'path'
 import { getSessionDataPath } from './portablePaths'
+import { isAppUrl } from './appOrigin'
 
 const DEFAULT_WIDTH = 1400
 const DEFAULT_HEIGHT = 939
@@ -39,8 +40,9 @@ export function createMainWindow(): BrowserWindow {
       sandbox: true,
       preload: path.join(__dirname, '..', 'preload', 'index.js'),
       // 0.6.0: `--qa` on the command line lets scripts/qa reach the viewer
-      // (see the hook at the end of renderer/main.ts). Off in normal use.
-      additionalArguments: process.argv.includes('--qa') ? ['--assetviewer-qa'] : [],
+      // (see the hook at the end of renderer/main.ts). Off in normal use, and
+      // in a packaged build it needs the explicit ASSETVIEWER_QA=1 opt-in.
+      additionalArguments: qaEnabled() ? ['--assetviewer-qa'] : [],
     },
   })
 
@@ -54,9 +56,19 @@ export function createMainWindow(): BrowserWindow {
   // In dev, vite-plugin-electron serves the renderer from a local dev server.
   // In production, load the bundled shell from the custom protocol.
   const devServerUrl = process.env.VITE_DEV_SERVER_URL
+
+  // The renderer is our own page and nothing else. Model content is data, not
+  // navigation: deny window.open and any navigation away from the app origin.
+  win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
+  const blockForeignNavigation = (event: Electron.Event, url: string): void => {
+    if (!isAppUrl(url, devServerUrl)) event.preventDefault()
+  }
+  win.webContents.on('will-navigate', blockForeignNavigation)
+  win.webContents.on('will-redirect', blockForeignNavigation)
+
   if (devServerUrl) {
     win.loadURL(devServerUrl)
-    win.webContents.openDevTools({ mode: 'detach' })
+    if (!app.isPackaged) win.webContents.openDevTools({ mode: 'detach' })
   } else {
     win.loadURL('assetviewer://app/index.html')
   }
@@ -71,4 +83,13 @@ export function createMainWindow(): BrowserWindow {
   })
 
   return win
+}
+
+/**
+ * The QA hook is a development tool. A packaged build only exposes it when the
+ * owner explicitly sets ASSETVIEWER_QA=1; `--qa` alone is not enough.
+ */
+function qaEnabled(): boolean {
+  if (!process.argv.includes('--qa')) return false
+  return !app.isPackaged || process.env.ASSETVIEWER_QA === '1'
 }

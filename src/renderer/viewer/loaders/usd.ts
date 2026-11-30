@@ -1,13 +1,13 @@
 // USD / USDA / USDC / USDZ loader.
-// Text-layer files and text-root USDZ packages go through three's USDZLoader
-// (ASCII USD parser). Binary crate layers — plain .usdc files and USDZ
+// Text-layer files and text-root USDZ packages go through three's USDLoader
+// (ASCII USD parser; USDZLoader is a deprecated alias since r179). Binary crate layers — plain .usdc files and USDZ
 // packages whose root layer is crate (the convention of proprietary pipelines
 // per AOUSD spec 16.4.1.2 "first ZIP entry is the root layer") — route to the
 // vendored three.js USDCParser + USDComposer (see loaders/usd/VENDORED-FROM
 // headers; upstream PR #32704).
 import * as THREE from 'three'
-import { USDZLoader } from 'three/addons/loaders/USDZLoader.js'
-import { USDLoader } from './usd/USDLoader'
+import { USDLoader as ThreeUSDLoader } from 'three/addons/loaders/USDLoader.js'
+import { USDLoader as UsdcLoader } from './usd/USDLoader'
 import { zipSync } from 'three/addons/libs/fflate.module.js'
 import { getBaseName, getDirName } from '../pathUtils'
 import { LoadError } from '../../app/formats/loadErrors'
@@ -46,7 +46,7 @@ function zipRootLayerIsCrate(buffer: ArrayBuffer): boolean {
 
 function parseWithComposer(arrayBuffer: ArrayBuffer): THREE.Object3D {
   try {
-    const loader = new USDLoader()
+    const loader = new UsdcLoader()
     const object = loader.parse(arrayBuffer)
     if (!object) {
       throw new LoadError('decode-failed', 'The USDC crate file could not be parsed.')
@@ -82,10 +82,10 @@ export const usdLoader: LoaderDefinition = {
         return { object: parseWithComposer(arrayBuffer), kind: 'scene' }
       }
       try {
-        object = new USDZLoader(deps.manager).parse(arrayBuffer)
+        object = new ThreeUSDLoader(deps.manager).parse(arrayBuffer)
       } catch (err) {
         // Some writers deflate the crate layer inside the zip, so the header
-        // scan above cannot see the magic. three's USDZLoader has a distinct
+        // scan above cannot see the magic. three's USDLoader has a distinct
         // error for crate layers it cannot parse — fall back to the composer.
         if (err instanceof Error && /crate/i.test(err.message)) {
           return { object: parseWithComposer(arrayBuffer), kind: 'scene' }
@@ -120,7 +120,7 @@ export const usdLoader: LoaderDefinition = {
 
       const zip = zipSync(ordered)
       try {
-        object = new USDZLoader(deps.manager).parse(zip.buffer)
+        object = new ThreeUSDLoader(deps.manager).parse(zip.buffer)
       } catch (err) {
         throw new LoadError(
           'decode-failed',
