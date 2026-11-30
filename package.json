@@ -37,7 +37,7 @@
   },
   "devDependencies": {
     "@electron/fuses": "1.8",
-    "@types/node": "^22.19.19",
+    "@types/node": "^26.6.11",
     "@types/three": "^0.170.0",
     "electron": "^33.4.11",
     "electron-builder": "^25.1.8",
