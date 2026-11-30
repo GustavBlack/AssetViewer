@@ -27,7 +27,7 @@
     "release": "node scripts/release.mjs"
   },
   "dependencies": {
-    "@loaders.gl/core": "^4.4.5",
+    "@loaders.gl/core": "^5.0.1",
     "@loaders.gl/las": "^4.4.5",
     "@mkkellogg/gaussian-splats-3d": "^0.4.7",
     "dxf-parser": "^1.1.2",
